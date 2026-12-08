@@ -1,0 +1,220 @@
+import { useEffect, useRef, useState, useCallback } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { endpoints } from '../../lib/api'
+import { useUiStore } from '../../store/uiStore'
+import { usePlayerStore } from '../../store/playerStore'
+import Artwork from './Artwork'
+
+function useDebounced(value, delay) {
+  const [debounced, setDebounced] = useState(value)
+  useEffect(() => {
+    const id = setTimeout(() => setDebounced(value), delay)
+    return () => clearTimeout(id)
+  }, [value, delay])
+  return debounced
+}
+
+export default function SearchBox({
+  autoFocus = false,
+  placeholder = 'What do you want to play?',
+  className = '',
+}) {
+  const navigate = useNavigate()
+  const [term, setTerm] = useState('')
+  const [open, setOpen] = useState(false)
+  const [results, setResults] = useState([])
+  const [loading, setLoading] = useState(false)
+  const [active, setActive] = useState(-1)
+  const boxRef = useRef(null)
+  const inputRef = useRef(null)
+
+  const history = useUiStore((s) => s.searchHistory)
+  const pushSearch = useUiStore((s) => s.pushSearch)
+  const clearSearchHistory = useUiStore((s) => s.clearSearchHistory)
+  const playQueue = usePlayerStore((s) => s.playQueue)
+
+  const debouncedTerm = useDebounced(term.trim(), 250)
+
+  useEffect(() => {
+    if (debouncedTerm.length < 2) {
+      setResults([])
+      setLoading(false)
+      return
+    }
+    let alive = true
+    setLoading(true)
+    endpoints
+      .search(debouncedTerm, 'tracks')
+      .then(({ data }) => {
+        if (!alive) return
+        setResults((data.tracks || []).slice(0, 6))
+      })
+      .catch(() => alive && setResults([]))
+      .finally(() => alive && setLoading(false))
+    return () => {
+      alive = false
+    }
+  }, [debouncedTerm])
+
+  useEffect(() => {
+    const onClick = (e) => {
+      if (boxRef.current && !boxRef.current.contains(e.target)) setOpen(false)
+    }
+    document.addEventListener('mousedown', onClick)
+    return () => document.removeEventListener('mousedown', onClick)
+  }, [])
+
+  const goToResults = useCallback(
+    (q) => {
+      const value = q.trim()
+      if (!value) return
+      pushSearch(value)
+      setOpen(false)
+      inputRef.current?.blur()
+      navigate(`/search?q=${encodeURIComponent(value)}`)
+    },
+    [navigate, pushSearch]
+  )
+
+  const playSuggestion = (track) => {
+    pushSearch(track.title)
+    setOpen(false)
+    inputRef.current?.blur()
+    playQueue(results.length ? results : [track], results.indexOf(track))
+  }
+
+  const showHistory = term.trim().length === 0
+  const showResults = !showHistory
+
+  const items = showHistory ? [] : results
+
+  const onKeyDown = (e) => {
+    if (e.key === 'ArrowDown' && items.length) {
+      e.preventDefault()
+      setOpen(true)
+      setActive((i) => Math.min(items.length - 1, i + 1))
+    } else if (e.key === 'ArrowUp' && items.length) {
+      e.preventDefault()
+      setActive((i) => Math.max(0, i - 1))
+    } else if (e.key === 'Enter') {
+      e.preventDefault()
+      if (active >= 0 && items[active]) playSuggestion(items[active])
+      else goToResults(term)
+    } else if (e.key === 'Escape') {
+      setOpen(false)
+      inputRef.current?.blur()
+    }
+  }
+
+  return (
+    <div className={`relative w-full ${className}`} ref={boxRef}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (active >= 0 && items[active]) playSuggestion(items[active])
+          else goToResults(term)
+        }}
+        className="relative flex items-center"
+      >
+        <span className="material-symbols-outlined absolute left-gutter-md text-on-surface-muted text-title-md">
+          search
+        </span>
+        <input
+          ref={inputRef}
+          type="search"
+          autoFocus={autoFocus}
+          value={term}
+          onChange={(e) => {
+            setTerm(e.target.value)
+            setOpen(true)
+            setActive(-1)
+          }}
+          onFocus={() => setOpen(true)}
+          onKeyDown={onKeyDown}
+          placeholder={placeholder}
+          aria-label="Search songs, artists, albums, or playlists"
+          className="w-full rounded-full bg-surface-card border border-outline pl-10 pr-gutter-md py-gutter-xs text-body-md text-on-surface placeholder-on-surface-muted focus:border-on-surface focus:outline-none"
+        />
+      </form>
+
+      {open && (showHistory ? history.length > 0 : results.length > 0 || loading) && (
+        <div className="absolute left-0 right-0 mt-gutter-xs rounded-md bg-surface-elevated border border-outline shadow-xl overflow-hidden z-50">
+          {showHistory && (
+            <>
+              <div className="flex items-center justify-between px-gutter-md pt-gutter-sm pb-gutter-xs">
+                <span className="font-body text-label-sm text-on-surface-muted uppercase tracking-wider">
+                  Recent searches
+                </span>
+                <button
+                  type="button"
+                  onClick={clearSearchHistory}
+                  className="font-body text-label-sm text-on-surface-muted hover:text-on-surface"
+                >
+                  Clear
+                </button>
+              </div>
+              {history.slice(0, 6).map((h) => (
+                <button
+                  key={h}
+                  type="button"
+                  onClick={() => {
+                    setTerm(h)
+                    goToResults(h)
+                  }}
+                  className="w-full flex items-center gap-gutter-sm px-gutter-md py-gutter-sm text-left hover:bg-surface-card transition-colors"
+                >
+                  <span className="material-symbols-outlined text-on-surface-muted text-title-md">history</span>
+                  <span className="font-body text-body-md text-on-surface truncate">{h}</span>
+                </button>
+              ))}
+            </>
+          )}
+
+          {showResults && loading && results.length === 0 && (
+            <div className="px-gutter-md py-gutter-sm font-body text-body-md text-on-surface-muted">
+              Searching…
+            </div>
+          )}
+
+          {showResults &&
+            results.map((track, i) => (
+              <button
+                key={track.id}
+                type="button"
+                onMouseEnter={() => setActive(i)}
+                onClick={() => playSuggestion(track)}
+                className={`w-full flex items-center gap-gutter-sm px-gutter-md py-gutter-xs text-left transition-colors ${
+                  active === i ? 'bg-surface-card' : 'hover:bg-surface-card'
+                }`}
+              >
+                <Artwork
+                  src={track.artwork}
+                  mirrors={track.mirrors}
+                  alt={track.title}
+                  className="w-9 h-9 shrink-0"
+                  rounded="rounded-sm"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="font-body text-body-md text-on-surface truncate">{track.title}</p>
+                  <p className="font-body text-label-sm text-on-surface-muted truncate">{track.artist}</p>
+                </div>
+                <span className="material-symbols-outlined text-on-surface-muted text-title-md ms-fill">
+                  play_arrow
+                </span>
+              </button>
+            ))}
+
+          {showResults && results.length > 0 && (
+            <button
+              type="button"
+              onClick={() => goToResults(term)}
+              className="w-full px-gutter-md py-gutter-sm text-left font-body text-label-lg text-primary hover:bg-surface-card transition-colors border-t border-outline-variant"
+            >
+              See all results for “{term}”
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}

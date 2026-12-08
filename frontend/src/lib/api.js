@@ -1,0 +1,82 @@
+import axios from 'axios'
+
+/**
+ * Central backend URL configuration.
+ *
+ * Dev:  leave VITE_API_URL unset → the Vite proxy forwards `/api` to :5000.
+ * Prod: set VITE_API_URL to the deployed API root, e.g.
+ *       VITE_API_URL=https://sargam-api.onrender.com/api
+ * Trailing slashes are normalized so request paths never double up.
+ */
+const rawBase = import.meta.env.VITE_API_URL || '/api'
+const baseURL = rawBase.replace(/\/+$/, '')
+
+export const api = axios.create({
+  baseURL,
+  withCredentials: true,
+  timeout: 20000,
+})
+
+api.interceptors.response.use(
+  (res) => res,
+  (error) => {
+    const message =
+      error.response?.data?.error?.message ||
+      error.message ||
+      'Something went wrong'
+    const details = error.response?.data?.error?.details
+    return Promise.reject(
+      Object.assign(new Error(message), {
+        status: error.response?.status,
+        details,
+      })
+    )
+  }
+)
+
+export const endpoints = {
+  // auth
+  register: (body) => api.post('/auth/register', body),
+  login: (body) => api.post('/auth/login', body),
+  logout: () => api.post('/auth/logout'),
+  me: () => api.get('/auth/me'),
+  forgot: (body) => api.post('/auth/forgot', body),
+  reset: (body) => api.post('/auth/reset', body),
+
+  // music
+  search: (q, type = 'all', provider = 'youtube') =>
+    api.get('/music/search', { params: { q, type, provider } }),
+  trending: (params) => api.get('/music/trending', { params: { provider: 'youtube', ...params } }),
+  track: (id, provider = 'youtube') => api.get(`/music/track/${id}`, { params: { provider } }),
+  artist: (id) => api.get(`/music/artist/${id}`),
+  playlistMeta: (id) => api.get(`/music/playlist/${id}`),
+  streamUrl: (id) => `${baseURL}/music/stream/${id}`,
+
+  // playlists
+  playlists: () => api.get('/playlists'),
+  playlist: (id) => api.get(`/playlists/${id}`),
+  createPlaylist: (body) => api.post('/playlists', body),
+  updatePlaylist: (id, body) => api.put(`/playlists/${id}`, body),
+  deletePlaylist: (id) => api.delete(`/playlists/${id}`),
+  addTracks: (id, trackIds) => api.post(`/playlists/${id}/tracks`, { trackIds }),
+  removeTrack: (id, trackId) =>
+    api.delete(`/playlists/${id}/tracks/${trackId}`),
+  reorderTracks: (id, trackIds) =>
+    api.put(`/playlists/${id}/reorder`, { trackIds }),
+
+  // library
+  library: () => api.get('/library'),
+  like: (trackId) => api.post(`/library/like/${trackId}`),
+  unlike: (trackId) => api.delete(`/library/like/${trackId}`),
+  saveAlbum: (id, album) => api.post(`/library/save-album/${id}`, { album }),
+  unsaveAlbum: (id) => api.delete(`/library/save-album/${id}`),
+  follow: (artistId, artist) => api.post(`/library/follow/${artistId}`, { artist }),
+  unfollow: (artistId) => api.delete(`/library/follow/${artistId}`),
+  recent: (trackId) => api.post(`/library/recent/${trackId}`),
+
+  // users
+  updateProfile: (body) => api.patch('/users/me', body),
+  updateSettings: (body) => api.patch('/users/me/settings', body),
+}
+
+export { baseURL }

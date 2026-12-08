@@ -1,0 +1,112 @@
+import { audius } from '../services/audius.js'
+import { youtube } from '../services/youtube.js'
+import { upsertTrack } from '../services/trackCache.js'
+import { ApiError } from '../utils/ApiError.js'
+import { asyncHandler } from '../utils/asyncHandler.js'
+
+function providerOf(req) {
+  const p = String(req.query.provider || req.body?.provider || 'youtube').toLowerCase()
+  return p === 'audius' ? 'audius' : 'youtube'
+}
+
+/**
+ * Search. YouTube is the default provider (India-first catalog); Audius stays
+ * available for artist/playlist browsing of independent music.
+ */
+export const search = asyncHandler(async (req, res) => {
+  const q = String(req.query.q || '').trim()
+  const type = String(req.query.type || 'all').toLowerCase()
+  const limit = Math.min(Number(req.query.limit) || 20, 50)
+  const provider = providerOf(req)
+
+  if (!q) {
+    return res.json({ query: q, provider, tracks: [], artists: [], playlists: [] })
+  }
+
+  if (provider === 'youtube') {
+    const tracks = await youtube.searchMusic(q, limit).catch(() => [])
+    return res.json({ query: q, provider, tracks, artists: [], playlists: [] })
+  }
+
+  const [tracks, artists, playlists] = await Promise.all([
+    type === 'artists' || type === 'playlists'
+      ? []
+      : audius.searchTracks(q, limit).catch(() => []),
+    type === 'tracks' || type === 'playlists'
+      ? []
+      : audius.searchArtists(q, Math.min(limit, 12)).catch(() => []),
+    type === 'tracks' || type === 'artists'
+      ? []
+      : audius.searchPlaylists(q, Math.min(limit, 12)).catch(() => []),
+  ])
+
+  res.json({ query: q, provider, tracks, artists, playlists })
+})
+
+export const trending = asyncHandler(async (req, res) => {
+  const limit = Math.min(Number(req.query.limit) || 24, 50)
+  const provider = providerOf(req)
+  const force = req.query.force === '1' || req.query.force === 'true'
+
+  if (provider === 'youtube') {
+    const tracks = await youtube.trending(limit, { force }).catch(() => [])
+    return res.json({ provider, region: 'IN', tracks, underground: [] })
+  }
+
+  const genre = req.query.genre ? String(req.query.genre) : undefined
+  const time = ['week', 'month', 'year', 'allTime'].includes(req.query.time)
+    ? req.query.time
+    : 'week'
+
+  const [tracks, underground] = await Promise.all([
+    audius.getTrending({ genre, time, limit }),
+    genre ? Promise.resolve([]) : audius.getUndergroundTrending(8).catch(() => []),
+  ])
+
+  res.json({ provider, genre: genre || null, time, tracks, underground })
+})
+
+export const getTrack = asyncHandler(async (req, res) => {
+  const provider = providerOf(req)
+  const track =
+    provider === 'youtube'
+      ? await youtube.getVideo(req.params.id)
+      : await audius.getTrack(req.params.id)
+  if (!track) throw ApiError.notFound('Track not found')
+  res.json({ track })
+})
+
+export const getArtist = asyncHandler(async (req, res) => {
+  const [artist, tracks] = await Promise.all([
+    audius.getArtist(req.params.id),
+    audius.getArtistTracks(req.params.id, 20).catch(() => []),
+  ])
+  if (!artist) throw ApiError.notFound('Artist not found')
+  res.json({ artist, tracks })
+})
+
+export const getPlaylist = asyncHandler(async (req, res) => {
+  const playlist = await audius.getPlaylist(req.params.id)
+  if (!playlist) throw ApiError.notFound('Playlist not found')
+  res.json({ playlist })
+})
+
+/**
+ * Resolve a playable stream URL for an Audius track (302 redirect).
+ * YouTube tracks are played client-side via the IFrame API and never hit this.
+ */
+export const stream = asyncHandler(async (req, res) => {
+  const { candidates } = await audius.resolveStreamUrl(req.params.id)
+  if (!candidates.length) throw ApiError.notFound('No stream available')
+  res.redirect(302, candidates[0])
+})
+
+export const cacheTrack = asyncHandler(async (req, res) => {
+  const track =
+    providerOf(req) === 'youtube'
+      ? await youtube.getVideo(req.params.id)
+      : await audius.getTrack(req.params.id)
+  if (!track) throw ApiError.notFound('Track not found')
+  const saved = await upsertTrack(track)
+  res.json({ track: saved.toPublic(), mongoId: saved._id })
+})

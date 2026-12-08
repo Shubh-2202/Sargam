@@ -1,0 +1,383 @@
+import { create } from 'zustand'
+import { endpoints } from '../lib/api'
+import { youtubeEngine } from '../lib/youtubeEngine'
+
+const audio = typeof window !== 'undefined' ? new Audio() : null
+if (audio) {
+  audio.preload = 'metadata'
+}
+
+const YT = 'youtube'
+
+/**
+ * Bumped on every teardown. Async playback callbacks capture the value at
+ * call time and bail out if it has changed, so a pending play() promise or a
+ * late YouTube event can never restart audio after logout.
+ */
+let playbackEpoch = 0
+
+function currentEpoch() {
+  return playbackEpoch
+}
+
+function pickRandomIndex(length, exclude) {
+  if (length <= 1) return exclude
+  let idx = exclude
+  while (idx === exclude) idx = Math.floor(Math.random() * length)
+  return idx
+}
+
+function updateMediaSession(track) {
+  if (!('mediaSession' in navigator)) return
+  try {
+    navigator.mediaSession.metadata = new window.MediaMetadata({
+      title: track.title,
+      artist: track.artist,
+      album: track.album || 'SARGAM',
+      artwork: track.artwork
+        ? [{ src: track.artwork, sizes: '480x480', type: 'image/jpeg' }]
+        : [],
+    })
+  } catch {
+    /* ignore */
+  }
+}
+
+function clearMediaSession() {
+  if (!('mediaSession' in navigator)) return
+  const actions = ['play', 'pause', 'nexttrack', 'previoustrack', 'seekbackward', 'seekforward', 'stop']
+  for (const action of actions) {
+    try {
+      navigator.mediaSession.setActionHandler(action, null)
+    } catch {
+      /* action unsupported in this browser */
+    }
+  }
+  try {
+    navigator.mediaSession.metadata = null
+    navigator.mediaSession.playbackState = 'none'
+  } catch {
+    /* ignore */
+  }
+}
+
+export const usePlayerStore = create((set, get) => ({
+  queue: [],
+  index: -1,
+  current: null,
+  isPlaying: false,
+  currentTime: 0,
+  duration: 0,
+  volume: 0.75,
+  muted: false,
+  shuffle: false,
+  repeat: 'off', // off | all | one
+  loadingTrack: false,
+  engine: 'audio', // 'audio' (Audius) | 'youtube'
+
+  _load(track) {
+    if (!track) return
+    const isYouTube = track.provider === YT
+    const engineKind = isYouTube ? 'youtube' : 'audio'
+    const epoch = currentEpoch()
+
+    set({
+      current: track,
+      currentTime: 0,
+      duration: track.duration || 0,
+      loadingTrack: true,
+      engine: engineKind,
+    })
+
+    // Stop whichever engine isn't in use.
+    if (isYouTube) {
+      audio?.pause()
+      youtubeEngine.setVolume(get().volume)
+      youtubeEngine.mute(get().muted)
+      youtubeEngine.load(track.id)
+      youtubeEngine.play()
+    } else {
+      youtubeEngine.pause()
+      if (!audio) return
+      audio.src = endpoints.streamUrl(track.id)
+      audio.currentTime = 0
+      audio.volume = get().muted ? 0 : get().volume
+      const p = audio.play()
+      if (p) {
+        p.then(() => {
+          // A logout happened while play() was resolving — stop it again.
+          if (epoch !== currentEpoch()) audio.pause()
+        }).catch(() => {
+          if (epoch === currentEpoch()) set({ isPlaying: false })
+        })
+      }
+    }
+
+    endpoints.recent(track.id).catch(() => {})
+    if (epoch === currentEpoch()) updateMediaSession(track)
+  },
+
+  playQueue(tracks, startIndex = 0) {
+    const queue = Array.isArray(tracks) ? tracks.filter(Boolean) : []
+    if (queue.length === 0) return
+    const idx = Math.max(0, Math.min(startIndex, queue.length - 1))
+    set({ queue, index: idx, loadingTrack: true })
+    get()._load(queue[idx])
+  },
+
+  playTrack(track, tracks = null, startIndex = 0) {
+    if (tracks) {
+      get().playQueue(tracks, startIndex)
+      return
+    }
+    const currentQueue = get().queue
+    const existing = currentQueue.findIndex((t) => t.id === track.id)
+    if (existing >= 0) {
+      set({ index: existing })
+      get()._load(currentQueue[existing])
+    } else {
+      const queue = [...currentQueue, track]
+      set({ queue, index: queue.length - 1 })
+      get()._load(track)
+    }
+  },
+
+  toggle() {
+    const { current, engine, isPlaying } = get()
+    if (!current) return
+    if (engine === 'youtube') {
+      if (isPlaying) youtubeEngine.pause()
+      else youtubeEngine.play()
+      return
+    }
+    if (!audio) return
+    if (audio.paused) audio.play().catch(() => {})
+    else audio.pause()
+  },
+
+  next(auto = false) {
+    const { queue, index, repeat, shuffle } = get()
+    if (queue.length === 0) return
+    if (auto && repeat === 'one') {
+      get().seek(0)
+      if (get().engine === 'youtube') youtubeEngine.play()
+      else audio?.play().catch(() => {})
+      return
+    }
+
+    let nextIndex
+    if (shuffle) {
+      nextIndex = pickRandomIndex(queue.length, index)
+    } else if (index + 1 < queue.length) {
+      nextIndex = index + 1
+    } else if (repeat === 'all') {
+      nextIndex = 0
+    } else {
+      if (auto) {
+        set({ isPlaying: false })
+        audio?.pause()
+        youtubeEngine.pause()
+        return
+      }
+      nextIndex = 0
+    }
+    set({ index: nextIndex })
+    get()._load(queue[nextIndex])
+  },
+
+  prev() {
+    const { queue, index, currentTime } = get()
+    if (currentTime > 3) {
+      get().seek(0)
+      return
+    }
+    if (queue.length === 0) return
+    const prevIndex = index - 1 >= 0 ? index - 1 : queue.length - 1
+    set({ index: prevIndex })
+    get()._load(queue[prevIndex])
+  },
+
+  seek(seconds) {
+    const target = Math.max(0, seconds)
+    if (get().engine === 'youtube') {
+      youtubeEngine.seek(target)
+      set({ currentTime: target })
+      return
+    }
+    if (!audio) return
+    audio.currentTime = target
+    set({ currentTime: audio.currentTime })
+  },
+
+  setVolume(v) {
+    const volume = Math.max(0, Math.min(1, v))
+    set({ volume, muted: volume === 0 })
+    if (audio) audio.volume = volume
+    youtubeEngine.setVolume(volume)
+    if (get().engine === 'youtube') youtubeEngine.mute(volume === 0)
+  },
+
+  toggleMute() {
+    const muted = !get().muted
+    set({ muted })
+    if (audio) audio.volume = muted ? 0 : get().volume
+    if (get().engine === 'youtube') youtubeEngine.mute(muted)
+  },
+
+  toggleShuffle() {
+    set({ shuffle: !get().shuffle })
+  },
+
+  cycleRepeat() {
+    const order = ['off', 'all', 'one']
+    const next = order[(order.indexOf(get().repeat) + 1) % order.length]
+    set({ repeat: next })
+  },
+
+  handleEnded() {
+    get().next(true)
+  },
+
+  /**
+   * Centralized teardown — stop every audio source and clear all playback
+   * state. Called on logout (and available for any future teardown path).
+   *
+   * Order matters: we invalidate async callbacks FIRST, then stop the audio
+   * while the references are still alive, and only then clear the state.
+   */
+  resetPlayback() {
+    // 1. Invalidate any in-flight load/play callbacks so they cannot resume.
+    playbackEpoch += 1
+
+    // 2. Stop the YouTube iframe engine (its own poll timer + player instance).
+    try {
+      youtubeEngine.destroy()
+    } catch {
+      /* ignore */
+    }
+
+    // 3. Stop the shared <audio> element and release the media resource.
+    if (audio) {
+      try {
+        audio.pause()
+        audio.currentTime = 0
+        audio.removeAttribute('src')
+        audio.load()
+      } catch {
+        /* ignore */
+      }
+    }
+
+    // 4. Any other media elements that may be playing (e.g. a stray <video>).
+    if (typeof document !== 'undefined') {
+      document.querySelectorAll('audio, video').forEach((el) => {
+        try {
+          if (el !== audio) {
+            el.pause()
+            el.currentTime = 0
+          }
+        } catch {
+          /* ignore */
+        }
+      })
+    }
+
+    // 5. Drop OS-level media controls.
+    clearMediaSession()
+
+    // 6. Reset all user-specific player state.
+    set({
+      queue: [],
+      index: -1,
+      current: null,
+      isPlaying: false,
+      currentTime: 0,
+      duration: 0,
+      loadingTrack: false,
+      shuffle: false,
+      repeat: 'off',
+      engine: 'audio',
+    })
+  },
+}))
+
+// --- Audio element (Audius) wiring ---
+if (audio) {
+  audio.addEventListener('timeupdate', () => {
+    if (usePlayerStore.getState().engine !== 'audio') return
+    usePlayerStore.setState({ currentTime: audio.currentTime })
+  })
+  audio.addEventListener('durationchange', () => {
+    if (usePlayerStore.getState().engine !== 'audio') return
+    usePlayerStore.setState({ duration: audio.duration || 0 })
+  })
+  audio.addEventListener('loadedmetadata', () => {
+    if (usePlayerStore.getState().engine !== 'audio') return
+    usePlayerStore.setState({ duration: audio.duration || 0, loadingTrack: false })
+  })
+  audio.addEventListener('play', () => {
+    if (usePlayerStore.getState().engine !== 'audio') return
+    usePlayerStore.setState({ isPlaying: true })
+  })
+  audio.addEventListener('pause', () => {
+    if (usePlayerStore.getState().engine !== 'audio') return
+    usePlayerStore.setState({ isPlaying: false })
+  })
+  audio.addEventListener('ended', () => {
+    if (usePlayerStore.getState().engine !== 'audio') return
+    usePlayerStore.getState().handleEnded()
+  })
+  audio.addEventListener('error', () => {
+    if (usePlayerStore.getState().engine !== 'audio') return
+    usePlayerStore.setState({ isPlaying: false, loadingTrack: false })
+  })
+  audio.addEventListener('volumechange', () => {
+    if (usePlayerStore.getState().engine !== 'audio') return
+    usePlayerStore.setState({ muted: audio.muted || audio.volume === 0 })
+  })
+}
+
+// --- YouTube iframe engine wiring ---
+youtubeEngine.setHandlers({
+  onReady: () => {},
+  onStateChange: (state) => {
+    const s = usePlayerStore.getState()
+    if (s.engine !== 'youtube') return
+    // After logout there is no current track or queue — ignore late events.
+    if (!s.current || s.queue.length === 0) return
+    const YT = window.YT?.PlayerState
+    if (!YT) return
+    if (state === YT.PLAYING) {
+      usePlayerStore.setState({ isPlaying: true, loadingTrack: false })
+    } else if (state === YT.PAUSED) {
+      usePlayerStore.setState({ isPlaying: false })
+    } else if (state === YT.ENDED) {
+      usePlayerStore.getState().handleEnded()
+    } else if (state === YT.BUFFERING) {
+      usePlayerStore.setState({ loadingTrack: true })
+    }
+  },
+  onTime: (time, duration) => {
+    const s = usePlayerStore.getState()
+    if (s.engine !== 'youtube' || !s.current) return
+    usePlayerStore.setState({
+      currentTime: time || 0,
+      ...(duration ? { duration } : {}),
+    })
+  },
+  onError: () => {
+    const s = usePlayerStore.getState()
+    if (s.engine !== 'youtube' || !s.current) return
+    usePlayerStore.setState({ isPlaying: false, loadingTrack: false })
+    usePlayerStore.getState().next(true)
+  },
+})
+
+if (typeof window !== 'undefined') {
+  // Warm up the IFrame API early so the first click plays quickly.
+  try {
+    youtubeEngine.preload()
+  } catch {
+    /* ignore */
+  }
+}

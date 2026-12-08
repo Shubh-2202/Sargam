@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: sargam-api
+    runtime: node
+    rootDir: backend
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: PORT
+        value: 10000
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: CLIENT_ORIGIN
+        sync: false
+      - key: CROSS_SITE_COOKIE
+        value: "true"
+      - key: ALLOW_MEMORY_FALLBACK
+        value: "false"
