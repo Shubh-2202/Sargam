@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { endpoints } from '../lib/api'
 import { useUiStore } from '../store/uiStore'
@@ -23,6 +23,7 @@ export default function Search() {
   const [results, setResults] = useState({ tracks: [], artists: [], playlists: [] })
   const [loading, setLoading] = useState(false)
   const [searched, setSearched] = useState(false)
+  const [failed, setFailed] = useState(false)
 
   const history = useUiStore((s) => s.searchHistory)
   const pushSearch = useUiStore((s) => s.pushSearch)
@@ -30,18 +31,42 @@ export default function Search() {
   const isLiked = useLibraryStore((s) => s.isLiked)
   const toggleLike = useLibraryStore((s) => s.toggleLike)
 
+  // Only the newest request may write results. Without this, typing quickly
+  // let an older (slower) response overwrite the current query's results.
+  const requestRef = useRef(0)
+  const debounceRef = useRef(null)
+
   const runSearch = useCallback(async (q) => {
     if (!q.trim()) return
+    const requestId = ++requestRef.current
     setLoading(true)
     setSearched(true)
+    setFailed(false)
     try {
       const { data } = await endpoints.search(q.trim())
+      if (requestId !== requestRef.current) return
       setResults({ tracks: data.tracks, artists: data.artists, playlists: data.playlists })
     } catch {
+      if (requestId !== requestRef.current) return
       setResults({ tracks: [], artists: [], playlists: [] })
+      setFailed(true)
     } finally {
-      setLoading(false)
+      if (requestId === requestRef.current) setLoading(false)
     }
+  }, [])
+
+  // Debounced typing: the provider is slow enough that firing on every
+  // keystroke queued up six multi-second requests for one word.
+  const scheduleSearch = useCallback(
+    (q) => {
+      if (debounceRef.current) clearTimeout(debounceRef.current)
+      debounceRef.current = setTimeout(() => runSearch(q), 400)
+    },
+    [runSearch]
+  )
+
+  useEffect(() => () => {
+    if (debounceRef.current) clearTimeout(debounceRef.current)
   }, [])
 
   useEffect(() => {
@@ -56,16 +81,16 @@ export default function Search() {
     e.preventDefault()
     const q = term.trim()
     if (!q) return
+    if (debounceRef.current) clearTimeout(debounceRef.current)
     pushSearch(q)
     setParams({ q })
-    runSearch(q)
   }
 
   const quickSearch = (q) => {
+    if (debounceRef.current) clearTimeout(debounceRef.current)
     setTerm(q)
     pushSearch(q)
     setParams({ q })
-    runSearch(q)
   }
 
   const hasResults =
@@ -84,9 +109,13 @@ export default function Search() {
             onChange={(e) => {
               setTerm(e.target.value)
               const v = e.target.value.trim()
-              if (v.length >= 2) runSearch(v)
+              if (v.length >= 2) scheduleSearch(v)
               else if (v.length === 0) {
+                if (debounceRef.current) clearTimeout(debounceRef.current)
+                requestRef.current += 1
+                setLoading(false)
                 setSearched(false)
+                setFailed(false)
                 setResults({ tracks: [], artists: [], playlists: [] })
               }
             }}
@@ -103,9 +132,19 @@ export default function Search() {
       )}
 
       {!loading && searched && !hasResults && (
-        <p className="text-body-md text-on-surface-muted">
-          No results for “{term}”. Try a different artist, song, or genre.
-        </p>
+        <div className="flex flex-col gap-gutter-md items-start">
+          <p className="text-body-md text-on-surface-muted">
+            {failed
+              ? 'Search is having trouble reaching the music provider right now.'
+              : `No results for “${term}”. Try a different artist, song, or genre.`}
+          </p>
+          <button
+            onClick={() => runSearch(term)}
+            className="rounded-full bg-surface-card border border-outline px-gutter-md py-gutter-xs text-label-lg text-on-surface hover:bg-surface-elevated"
+          >
+            Try again
+          </button>
+        </div>
       )}
 
       {!loading && hasResults && (

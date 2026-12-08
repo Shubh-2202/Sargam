@@ -2,11 +2,20 @@ import axios from 'axios'
 import { ApiError } from '../utils/ApiError.js'
 
 /**
- * YouTube provider via Invidious (no API key required).
+ * YouTube provider.
  *
- * Invidious instances are community-run and flaky, so we try a list in order
- * and cache the first working one. Playback happens client-side through the
- * official YouTube IFrame API — this service only does search/metadata.
+ * Every public YouTube front-end is unreliable from datacenter IPs (Render),
+ * and a single Invidious instance dying took search down completely. So three
+ * independent sources are tried in order, each one a full fallback:
+ *
+ *   1. Invidious — community instances, richest metadata. Frequently offline
+ *                  or returning 403 for cloud IPs.
+ *   2. Piped     — alternative front-end API, a different instance pool.
+ *   3. InnerTube — YouTube's own web API (no key, no auth). Most stable, used
+ *                  as the last resort so search never degrades to empty.
+ *
+ * Playback still happens client-side through the official YouTube IFrame API;
+ * this service only resolves search + metadata.
  */
 
 const INSTANCES = [
@@ -17,6 +26,30 @@ const INSTANCES = [
   'https://invidious.nerdvpn.de',
   'https://inv.nadeko.net',
 ]
+
+const PIPED_INSTANCES = [
+  'https://api.piped.private.coffee',
+  'https://pipedapi.drgns.space',
+  'https://pipedapi.kavin.rocks',
+  'https://pipedapi.reallyaweso.me',
+  'https://pipedapi.adminforge.de',
+]
+
+const INNERTUBE_URL = 'https://www.youtube.com/youtubei/v1/search'
+const INNERTUBE_CONTEXT = {
+  client: {
+    clientName: 'WEB',
+    clientVersion: '2.20240101.00.00',
+    hl: 'en',
+    gl: 'IN',
+  },
+}
+
+const BROWSER_HEADERS = {
+  'User-Agent':
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36',
+  Accept: 'application/json',
+}
 
 const HINDI_SEED_QUERIES = [
   'bollywood new song 2024',
@@ -43,16 +76,62 @@ const MIN_SONG_SECONDS = 60
 const MAX_SONG_SECONDS = 900
 
 let preferredInstance = null
+let preferredPiped = null
+
+/**
+ * Circuit breaker. Walking every dead Invidious instance costs ~12s each, so a
+ * search could take 40s+ while the browser gave up. Once a source fails
+ * outright it is skipped for a cooldown, letting requests jump straight to the
+ * source that is actually alive.
+ */
+const SOURCE_COOLDOWN_MS = 5 * 60 * 1000
+const sourceDownUntil = new Map()
+
+function sourceAvailable(name) {
+  const until = sourceDownUntil.get(name)
+  return !until || Date.now() > until
+}
+
+function markSourceDown(name) {
+  sourceDownUntil.set(name, Date.now() + SOURCE_COOLDOWN_MS)
+}
+
+function markSourceUp(name) {
+  sourceDownUntil.delete(name)
+}
+
+/**
+ * Search cache. Typing in the search box fires a request per keystroke-ish
+ * query, and several friends searching the same popular songs would otherwise
+ * multiply load on the upstream sources.
+ */
+const SEARCH_TTL_MS = 10 * 60 * 1000
+const SEARCH_CACHE_MAX = 300
+const searchCache = new Map()
+
+function cacheGet(key) {
+  const hit = searchCache.get(key)
+  if (!hit) return null
+  if (Date.now() - hit.at > SEARCH_TTL_MS) {
+    searchCache.delete(key)
+    return null
+  }
+  return hit.tracks
+}
+
+function cacheSet(key, tracks) {
+  searchCache.set(key, { at: Date.now(), tracks })
+  if (searchCache.size > SEARCH_CACHE_MAX) {
+    // Map preserves insertion order, so the first key is the oldest.
+    searchCache.delete(searchCache.keys().next().value)
+  }
+}
 
 function clientFor(instance) {
   return axios.create({
     baseURL: instance,
     timeout: 12000,
-    headers: {
-      'User-Agent':
-        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36',
-      Accept: 'application/json',
-    },
+    headers: BROWSER_HEADERS,
   })
 }
 
@@ -74,6 +153,30 @@ async function tryInstances(path, params) {
     }
   }
   throw lastError || new Error('All Invidious instances failed')
+}
+
+async function pipedRequest(path, params) {
+  const order = preferredPiped
+    ? [preferredPiped, ...PIPED_INSTANCES.filter((i) => i !== preferredPiped)]
+    : PIPED_INSTANCES
+
+  let lastError
+  for (const base of order) {
+    try {
+      const res = await axios.get(`${base}${path}`, {
+        params,
+        timeout: 12000,
+        headers: BROWSER_HEADERS,
+      })
+      if (res.data && typeof res.data === 'object') {
+        preferredPiped = base
+        return res.data
+      }
+    } catch (err) {
+      lastError = err
+    }
+  }
+  throw lastError || new Error('All Piped instances failed')
 }
 
 function pickThumbnail(videoId) {
@@ -101,6 +204,78 @@ export function normalizeVideo(v) {
     favoriteCount: 0,
     isStreamable: true,
   }
+}
+
+/** "3:45" / "1:02:33" -> seconds. */
+function parseDurationText(text) {
+  if (!text) return 0
+  const parts = String(text)
+    .split(':')
+    .map((part) => Number(String(part).replace(/[^\d]/g, '')))
+  if (!parts.length || parts.some((n) => Number.isNaN(n))) return 0
+  if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2]
+  if (parts.length === 2) return parts[0] * 60 + parts[1]
+  return parts[0]
+}
+
+/** "1,234,567 views" -> 1234567 */
+function parseCountText(text) {
+  if (!text) return 0
+  const digits = String(text).replace(/[^\d]/g, '')
+  return digits ? Number(digits) : 0
+}
+
+/** Piped `/search` item -> normalized track. */
+function pipedToTrack(item) {
+  if (!item || item.type !== 'stream' || !item.url) return null
+  const videoId = String(item.url).split('v=')[1]?.split('&')[0]
+  if (!videoId) return null
+  const artistId = String(item.uploaderUrl || '').split('/channel/')[1] || ''
+  return normalizeVideo({
+    videoId,
+    title: item.title,
+    author: item.uploaderName,
+    authorId: artistId,
+    lengthSeconds: item.duration,
+    viewCount: item.views,
+  })
+}
+
+/** Collect every `videoRenderer` in an InnerTube response tree. */
+function innertubeToTracks(data) {
+  const out = []
+  const seen = new Set()
+
+  const walk = (node) => {
+    if (!node || typeof node !== 'object') return
+    if (Array.isArray(node)) {
+      for (const item of node) walk(item)
+      return
+    }
+    const video = node.videoRenderer
+    if (video && video.videoId && !seen.has(video.videoId)) {
+      seen.add(video.videoId)
+      const track = normalizeVideo({
+        videoId: video.videoId,
+        title: video.title?.runs?.[0]?.text || video.title?.simpleText,
+        author: video.ownerText?.runs?.[0]?.text,
+        authorId:
+          video.ownerText?.runs?.[0]?.navigationEndpoint?.browseEndpoint?.browseId,
+        lengthSeconds: parseDurationText(
+          video.lengthText?.simpleText || video.lengthText?.runs?.[0]?.text
+        ),
+        viewCount: parseCountText(
+          video.viewCountText?.simpleText ||
+            video.shortViewCountText?.simpleText
+        ),
+      })
+      if (track) out.push(track)
+    }
+    for (const key of Object.keys(node)) walk(node[key])
+  }
+
+  walk(data)
+  return out
 }
 
 function isSongLength(seconds) {
@@ -138,81 +313,142 @@ function orderBySongs(list) {
   return [...songs, ...rest]
 }
 
+/** Source 1: Invidious. */
+async function invidiousSearch(query) {
+  const data = await tryInstances('/api/v1/search', {
+    q: query,
+    type: 'video',
+    sort_by: 'relevance',
+  })
+  return (data || [])
+    .filter((v) => v.type === 'video' && v.videoId)
+    .map(normalizeVideo)
+    .filter(Boolean)
+}
+
+/** Source 2: Piped. */
+async function pipedSearch(query) {
+  const data = await pipedRequest('/search', { q: query, filter: 'videos' })
+  return (data?.items || []).map(pipedToTrack).filter(Boolean)
+}
+
+/** Source 3: InnerTube (YouTube's own web API, no key). */
+async function innertubeSearch(query) {
+  const res = await axios.post(
+    INNERTUBE_URL,
+    { context: INNERTUBE_CONTEXT, query },
+    { timeout: 12000, headers: BROWSER_HEADERS }
+  )
+  return innertubeToTracks(res.data)
+}
+
+/**
+ * Query every usable source in parallel and take the first non-empty answer.
+ *
+ * Sequential fallback meant a cold search waited out six dead Invidious
+ * instances (~19s) before Piped was even tried. Racing bounds the wait to the
+ * fastest healthy source, while the circuit breaker keeps known-dead sources
+ * out of the race entirely.
+ */
+async function searchAny(query) {
+  const sources = [
+    { name: 'invidious', run: invidiousSearch },
+    { name: 'piped', run: pipedSearch },
+    { name: 'innertube', run: innertubeSearch },
+  ]
+
+  // Skip sources known to be down, but never skip all of them: if everything
+  // is marked down we still probe so the app can recover.
+  const usable = sources.filter((s) => sourceAvailable(s.name))
+  const candidates = usable.length > 0 ? usable : sources
+
+  return new Promise((resolve) => {
+    let settled = false
+    let pending = candidates.length
+
+    const finish = (tracks) => {
+      if (settled) return
+      settled = true
+      resolve(tracks)
+    }
+
+    for (const source of candidates) {
+      source
+        .run(query)
+        .then((tracks) => {
+          // Reached the source but got nothing — not an outage, just no results.
+          markSourceUp(source.name)
+          if (tracks.length > 0) finish(tracks)
+        })
+        .catch(() => {
+          markSourceDown(source.name)
+        })
+        .finally(() => {
+          pending -= 1
+          if (pending === 0) finish([])
+        })
+    }
+  })
+}
+
 export const youtube = {
   async search(query, limit = 20) {
-    const data = await tryInstances('/api/v1/search', {
-      q: query,
-      type: 'video',
-      sort_by: 'relevance',
-    })
-    const normalized = (data || [])
-      .filter((v) => v.type === 'video' && v.videoId && v.lengthSeconds)
-      .map(normalizeVideo)
-      .filter(Boolean)
-    return orderBySongs(normalized).slice(0, limit)
+    const key = `s:${limit}:${String(query).trim().toLowerCase()}`
+    const cached = cacheGet(key)
+    if (cached) return cached
+
+    const tracks = orderBySongs(uniqueById(await searchAny(query))).slice(0, limit)
+    if (tracks.length > 0) cacheSet(key, tracks)
+    return tracks
   },
 
   async searchMusic(query, limit = 20) {
+    const key = `m:${limit}:${String(query).trim().toLowerCase()}`
+    const cached = cacheGet(key)
+    if (cached) return cached
+
     // Add a light "song" bias so broad queries (e.g. "bollywood") surface
     // individual tracks instead of page after page of jukebox compilations.
     const biased = /\b(song|songs|video|lyrical)\b/i.test(query)
       ? query
       : `${query} song`
 
-    let data = []
-    try {
-      data = await tryInstances('/api/v1/search', {
-        q: biased,
-        type: 'video',
-        sort_by: 'relevance',
-      })
-    } catch {
-      data = []
-    }
-
-    let normalized = (data || [])
-      .filter((v) => v.type === 'video' && v.videoId)
-      .map(normalizeVideo)
-      .filter(Boolean)
+    let tracks = await searchAny(biased)
 
     // If the biased query only yielded compilations, retry the raw query so we
     // never return an empty list.
-    if (!normalized.some((v) => isSongLength(v.duration))) {
-      try {
-        const raw = await tryInstances('/api/v1/search', {
-          q: query,
-          type: 'video',
-          sort_by: 'relevance',
-        })
-        normalized = (raw || [])
-          .filter((v) => v.type === 'video' && v.videoId)
-          .map(normalizeVideo)
-          .filter(Boolean)
-          .concat(normalized)
-      } catch {
-        /* keep what we have */
-      }
+    if (!tracks.some((v) => isSongLength(v.duration))) {
+      tracks = [...tracks, ...(await searchAny(query))]
     }
 
-    const seen = new Set()
-    const unique = []
-    for (const v of normalized) {
-      if (!seen.has(v.id)) {
-        seen.add(v.id)
-        unique.push(v)
-      }
-    }
-    return orderBySongs(unique).slice(0, limit)
+    const ordered = orderBySongs(uniqueById(tracks)).slice(0, limit)
+    if (ordered.length > 0) cacheSet(key, ordered)
+    return ordered
   },
 
   async regionTrending(region = 'IN', limit = 30) {
-    // Real Invidious region trends. `type=Music` is supported by most
-    // instances; if it is ignored we filter to song-length videos below.
+    // Real region trends from Invidious, then Piped. `type=Music` is supported
+    // by most instances; if it is ignored we filter to song-length videos.
     try {
-      const data = await tryInstances('/api/v1/trending', { region, type: 'Music' })
+      const data = await tryInstances('/api/v1/trending', {
+        region,
+        type: 'Music',
+      })
       const normalized = (Array.isArray(data) ? data : [])
         .filter((v) => v.videoId)
         .map(normalizeVideo)
+        .filter(Boolean)
+      if (normalized.length > 0) {
+        return orderBySongs(uniqueById(normalized)).slice(0, limit)
+      }
+    } catch {
+      /* fall through to Piped */
+    }
+
+    try {
+      const data = await pipedRequest('/trending', { region })
+      const normalized = (data?.items || [])
+        .map(pipedToTrack)
         .filter(Boolean)
       return orderBySongs(uniqueById(normalized)).slice(0, limit)
     } catch {
@@ -263,18 +499,57 @@ export const youtube = {
   async getVideo(id) {
     try {
       const data = await tryInstances(`/api/v1/videos/${id}`, {})
-      if (!data || !data.title) return null
-      return normalizeVideo({
-        videoId: data.videoId || id,
-        title: data.title,
-        author: data.author,
-        authorId: data.authorId,
-        lengthSeconds: data.lengthSeconds,
-        viewCount: data.viewCount,
-        videoThumbnails: data.videoThumbnails,
-      })
+      if (data && data.title) {
+        return normalizeVideo({
+          videoId: data.videoId || id,
+          title: data.title,
+          author: data.author,
+          authorId: data.authorId,
+          lengthSeconds: data.lengthSeconds,
+          viewCount: data.viewCount,
+          videoThumbnails: data.videoThumbnails,
+        })
+      }
     } catch {
-      throw ApiError.notFound('Video not found')
+      /* fall through to Piped */
     }
+
+    try {
+      const data = await pipedRequest(`/streams/${id}`, {})
+      if (data && data.title) {
+        return normalizeVideo({
+          videoId: data.videoId || id,
+          title: data.title,
+          author: data.uploader,
+          authorId: String(data.uploaderUrl || '').split('/channel/')[1] || '',
+          lengthSeconds: data.duration,
+          viewCount: data.views,
+        })
+      }
+    } catch {
+      /* fall through to InnerTube */
+    }
+
+    try {
+      const res = await axios.get('https://www.youtube.com/oembed', {
+        params: { url: `https://www.youtube.com/watch?v=${id}`, format: 'json' },
+        timeout: 10000,
+        headers: BROWSER_HEADERS,
+      })
+      if (res.data && res.data.title) {
+        return normalizeVideo({
+          videoId: id,
+          title: res.data.title,
+          author: res.data.author_name,
+          authorId: String(res.data.author_url || '').split('/@')[1] || '',
+          lengthSeconds: 0,
+          viewCount: 0,
+        })
+      }
+    } catch {
+      /* nothing left to try */
+    }
+
+    throw ApiError.notFound('Video not found')
   },
 }
