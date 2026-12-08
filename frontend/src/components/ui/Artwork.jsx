@@ -19,6 +19,7 @@ export default function Artwork({
   icon = 'music_note',
   loading = 'lazy',
   decoding = 'async',
+  fit = 'cover',
   onFail,
   onLoad,
 }) {
@@ -63,7 +64,7 @@ export default function Artwork({
       alt={alt}
       loading={loading}
       decoding={decoding}
-      className={`${rounded} ${className} object-cover`}
+      className={`${rounded} ${className} ${fit === 'contain' ? 'object-contain' : 'object-cover'}`}
       onLoad={(e) => {
         // YouTube serves a 120x90 grey stub (HTTP 200) for missing thumbnails,
         // so a successful load is not proof of real artwork.
