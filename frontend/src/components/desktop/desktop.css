@@ -901,46 +901,7 @@
   border-radius: 999px;
 }
 
-/* Default: fill the square (correct for true square album art). */
-.sgd-card__art-fill {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  position: relative;
-  z-index: 1;
-}
-
-/* Poster mode: a 16:9 video thumbnail shown *whole* over a blurred fill.
-   Nothing is cropped, so baked-in titles stay readable instead of being cut
-   mid-word, and the blurred backdrop keeps every tile the same shape. */
-.sgd-card__art-bg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  filter: blur(18px) saturate(1.15);
-  transform: scale(1.35);
-  opacity: 0.75;
-}
-
-.sgd-card__art-scrim {
-  position: absolute;
-  inset: 0;
-  background: rgba(9, 9, 9, 0.35);
-}
-
-.sgd-card__art-fg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  z-index: 1;
-  padding: 6px;
-}
-
-.sgd-card__art--round img {
+.sgd-card__art img {
   width: 100%;
   height: 100%;
   object-fit: cover;

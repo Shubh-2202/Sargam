@@ -22,12 +22,6 @@ export function SectionHead({ title, action }) {
 /**
  * Square media card with a hover play button.
  * Supply `track`/`tracks` to play, or `to` to navigate.
- *
- * YouTube artwork is a 16:9 video poster full of baked-in typography. Cropping
- * it to a square slices words in half, so when `poster` is set the image is
- * *contained* (nothing is cut) on top of a blurred, zoomed copy of itself that
- * fills the square. That keeps the words readable and gives the row a
- * consistent, intentional look instead of six mismatched posters.
  */
 export function MediaTile({
   title,
@@ -40,30 +34,14 @@ export function MediaTile({
   tracks,
   index = 0,
   onPlay,
-  poster = false,
 }) {
   const art = (
-    <div
-      className={`sgd-card__art ${round ? 'sgd-card__art--round' : ''} ${poster && !round ? 'is-poster' : ''}`}
-    >
-      {poster && !round && (
-        <>
-          <Artwork
-            src={artwork}
-            mirrors={mirrors}
-            alt=""
-            className="sgd-card__art-bg"
-            rounded="rounded-none"
-            icon="music_note"
-          />
-          <div className="sgd-card__art-scrim" aria-hidden="true" />
-        </>
-      )}
+    <div className={`sgd-card__art ${round ? 'sgd-card__art--round' : ''}`}>
       <Artwork
         src={artwork}
         mirrors={mirrors}
         alt={title}
-        className={`sgd-card__art-fg ${poster && !round ? '' : 'sgd-card__art-fill'}`}
+        className="w-full h-full"
         rounded="rounded-none"
         icon={round ? 'person' : 'music_note'}
       />
