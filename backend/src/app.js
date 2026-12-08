@@ -32,7 +32,11 @@ export function createApp() {
         // Same-origin / server-to-server requests send no Origin header.
         if (!origin) return callback(null, true)
         if (env.clientOrigins.includes(origin)) return callback(null, true)
-        return callback(new Error(`Origin not allowed by CORS: ${origin}`))
+        // A blocked origin is a client error, not a server fault — returning a
+        // bare Error here would surface as a 500 and log a stack trace.
+        const err = new Error(`Origin not allowed by CORS: ${origin}`)
+        err.status = 403
+        return callback(err)
       },
       credentials: true,
     })
