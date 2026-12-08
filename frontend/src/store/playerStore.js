@@ -2,9 +2,14 @@ import { create } from 'zustand'
 import { endpoints } from '../lib/api'
 import { youtubeEngine } from '../lib/youtubeEngine'
 
+const DEFAULT_VOLUME = 1
+
 const audio = typeof window !== 'undefined' ? new Audio() : null
 if (audio) {
   audio.preload = 'metadata'
+  // The store is the source of truth for volume; mirror its default onto the
+  // real element so playback never starts at a different level than the UI.
+  audio.volume = DEFAULT_VOLUME
 }
 
 const YT = 'youtube'
@@ -68,7 +73,7 @@ export const usePlayerStore = create((set, get) => ({
   isPlaying: false,
   currentTime: 0,
   duration: 0,
-  volume: 0.75,
+  volume: DEFAULT_VOLUME,
   muted: false,
   shuffle: false,
   repeat: 'off', // off | all | one
@@ -339,7 +344,14 @@ if (audio) {
 
 // --- YouTube iframe engine wiring ---
 youtubeEngine.setHandlers({
-  onReady: () => {},
+  onReady: () => {
+    // A freshly built IFrame player starts at YouTube's own volume, not ours.
+    // Re-apply the current session volume so the engine never drifts from the
+    // store (this does not force 100% — it restores whatever the user chose).
+    const s = usePlayerStore.getState()
+    youtubeEngine.setVolume(s.volume)
+    youtubeEngine.mute(s.muted)
+  },
   onStateChange: (state) => {
     const s = usePlayerStore.getState()
     if (s.engine !== 'youtube') return

@@ -24,13 +24,10 @@ export default function MobileNowPlaying() {
   const loadingTrack = usePlayerStore((s) => s.loadingTrack)
   const shuffle = usePlayerStore((s) => s.shuffle)
   const repeat = usePlayerStore((s) => s.repeat)
-  const volume = usePlayerStore((s) => s.volume)
-  const muted = usePlayerStore((s) => s.muted)
   const toggle = usePlayerStore((s) => s.toggle)
   const next = usePlayerStore((s) => s.next)
   const prev = usePlayerStore((s) => s.prev)
   const seek = usePlayerStore((s) => s.seek)
-  const setVolume = usePlayerStore((s) => s.setVolume)
   const toggleShuffle = usePlayerStore((s) => s.toggleShuffle)
   const cycleRepeat = usePlayerStore((s) => s.cycleRepeat)
 
@@ -72,7 +69,6 @@ export default function MobileNowPlaying() {
   }
 
   const pct = duration > 0 ? Math.min(100, Math.max(0, (currentTime / duration) * 100)) : 0
-  const shownVolume = muted ? 0 : Math.round(volume * 100)
 
   const handleLike = () => {
     toggleLike(current)
@@ -198,20 +194,9 @@ export default function MobileNowPlaying() {
             </button>
           </div>
 
+          {/* Mobile has no volume controls (per spec). The queue button keeps
+              the row balanced on its own rather than leaving a gap. */}
           <div className="sgm-np__volume">
-            <div className="sgm-np__volume-group">
-              <span className="material-symbols-outlined" aria-hidden="true">volume_down</span>
-              <input
-                className="sgm-volume"
-                type="range"
-                min="0"
-                max="100"
-                value={shownVolume}
-                onChange={(e) => setVolume(Number(e.target.value) / 100)}
-                aria-label="Playback volume"
-              />
-              <span className="material-symbols-outlined" aria-hidden="true">volume_up</span>
-            </div>
             <button
               type="button"
               className="sgm-iconbtn"
