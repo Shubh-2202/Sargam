@@ -66,7 +66,6 @@ export function MediaTile({
         className={`sgd-card__art-fg ${poster && !round ? '' : 'sgd-card__art-fill'}`}
         rounded="rounded-none"
         icon={round ? 'person' : 'music_note'}
-        fit={poster && !round ? 'contain' : 'cover'}
       />
       <span className="sgd-card__play" aria-hidden="true">
         <span className="material-symbols-outlined">play_arrow</span>

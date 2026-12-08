@@ -46,7 +46,6 @@ export function MediaCarouselCard({ title, subtitle, artwork, mirrors, track, tr
           alt={title}
           className="sgm-card__art-fg"
           rounded="rounded-none"
-          fit="contain"
         />
         <span className="sgm-card__play" aria-hidden="true">
           <span className="material-symbols-outlined">play_arrow</span>
