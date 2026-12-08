@@ -20,6 +20,13 @@ import ForgotPassword from './pages/ForgotPassword'
 import ResetPassword from './pages/ResetPassword'
 import NotFound from './pages/NotFound'
 
+import ResponsivePage from './pages/ResponsivePage'
+import MobileHome from './pages/mobile/MobileHome'
+import MobileSearch from './pages/mobile/MobileSearch'
+import MobileLibrary from './pages/mobile/MobileLibrary'
+import MobileProfile from './pages/mobile/MobileProfile'
+import MobileQueue from './pages/mobile/MobileQueue'
+
 function useMediaSession() {
   const user = useAuthStore((s) => s.user)
 
@@ -88,11 +95,25 @@ export default function App() {
           </ProtectedRoute>
         }
       >
-        <Route path="/" element={<Home />} />
-        <Route path="/search" element={<Search />} />
+        <Route
+          path="/"
+          element={<ResponsivePage mobile={MobileHome} desktop={Home} />}
+        />
+        <Route
+          path="/search"
+          element={<ResponsivePage mobile={MobileSearch} desktop={Search} />}
+        />
         <Route path="/explore" element={<Trending />} />
         <Route path="/trending" element={<Trending />} />
-        <Route path="/library" element={<Library />} />
+        <Route
+          path="/library"
+          element={<ResponsivePage mobile={MobileLibrary} desktop={Library} />}
+        />
+        <Route
+          path="/profile"
+          element={<ResponsivePage mobile={MobileProfile} desktop={Settings} />}
+        />
+        <Route path="/queue" element={<MobileQueue />} />
         <Route path="/liked" element={<LikedSongs />} />
         <Route path="/playlist/meta/:id" element={<PlaylistDetail external />} />
         <Route path="/playlist/:id" element={<PlaylistDetail />} />

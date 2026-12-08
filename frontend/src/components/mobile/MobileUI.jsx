@@ -1,0 +1,174 @@
+import { Link } from 'react-router-dom'
+import Artwork from '../ui/Artwork'
+import './mobile.css'
+
+/**
+ * Shared building blocks for the mobile (Stitch) experience.
+ *
+ * Every component here is styled exclusively through `.sgm-*` classes so the
+ * desktop UI is never affected, and every interactive element is a real button,
+ * link, or input wired to props supplied by the calling page.
+ */
+
+export function MobilePage({ children, className = '' }) {
+  return <div className={`sgm sgm-page ${className}`}>{children}</div>
+}
+
+export function SectionHead({ title, action }) {
+  return (
+    <div className="sgm-section__head">
+      <h2 className="sgm-section__title">{title}</h2>
+      {action}
+    </div>
+  )
+}
+
+/**
+ * Horizontal carousel card. Plays `track` (inside `tracks`) or navigates to
+ * `to`. Never renders a dead control: one of the two must be supplied.
+ */
+export function MediaCarouselCard({ title, subtitle, artwork, mirrors, track, tracks, index, to, onPlay }) {
+  const content = (
+    <>
+      <div className="sgm-card__art">
+        <Artwork src={artwork} mirrors={mirrors} alt={title} className="w-full h-full" rounded="rounded-none" />
+        <span className="sgm-card__play" aria-hidden="true">
+          <span className="material-symbols-outlined">play_arrow</span>
+        </span>
+      </div>
+      <div className="sgm-card__body">
+        <p className="sgm-card__title">{title}</p>
+        {subtitle && <p className="sgm-card__sub">{subtitle}</p>}
+      </div>
+    </>
+  )
+
+  if (to) {
+    return (
+      <Link to={to} className="sgm-card">
+        {content}
+      </Link>
+    )
+  }
+
+  return (
+    <button
+      type="button"
+      className="sgm-card"
+      onClick={() => onPlay?.(track, tracks, index)}
+      aria-label={`Play ${title}`}
+    >
+      {content}
+    </button>
+  )
+}
+
+/** Compact 2-column tile used for "Recently played" shortcuts. */
+export function ShortcutTile({ title, subtitle, artwork, mirrors, onClick, to, liked }) {
+  const content = (
+    <>
+      <span className="sgm-tile__art">
+        {liked ? (
+          <span className="material-symbols-outlined" aria-hidden="true">favorite</span>
+        ) : (
+          <Artwork src={artwork} mirrors={mirrors} alt={title} className="w-full h-full" rounded="rounded-none" />
+        )}
+      </span>
+      <span className="sgm-tile__body">
+        <span className="sgm-tile__title">{title}</span>
+        {subtitle && <span className="sgm-tile__sub">{subtitle}</span>}
+      </span>
+    </>
+  )
+
+  const className = `sgm-tile ${liked ? 'sgm-tile--liked' : ''}`
+
+  if (to) {
+    return (
+      <Link to={to} className={className}>
+        {content}
+      </Link>
+    )
+  }
+
+  return (
+    <button type="button" className={className} onClick={onClick} aria-label={`Play ${title}`}>
+      {content}
+    </button>
+  )
+}
+
+/**
+ * List row. Renders as a button when `onPress` is given, otherwise a link when
+ * `to` is given. `trailing` may hold a real control (like button, duration).
+ */
+export function TrackRowMobile({ title, subtitle, artwork, mirrors, duration, active, onPress, to, trailing, index }) {
+  const inner = (
+    <>
+      {index != null && <span className="sgm-row__index">{index}</span>}
+      <span className="sgm-row__art">
+        <Artwork src={artwork} mirrors={mirrors} alt={title} className="w-full h-full" rounded="rounded-none" />
+      </span>
+      <span className="sgm-row__body">
+        <span className={`sgm-row__title ${active ? 'sgm-row__title--accent' : ''}`}>{title}</span>
+        {subtitle && <span className="sgm-row__sub">{subtitle}</span>}
+      </span>
+      {duration != null && <span className="sgm-row__time">{duration}</span>}
+      {trailing}
+    </>
+  )
+
+  if (to) {
+    return (
+      <Link to={to} className={`sgm-row ${active ? 'sgm-row--active' : ''}`}>
+        {inner}
+      </Link>
+    )
+  }
+
+  return (
+    <button
+      type="button"
+      className={`sgm-row ${active ? 'sgm-row--active' : ''}`}
+      onClick={onPress}
+      aria-label={`Play ${title}`}
+    >
+      {inner}
+    </button>
+  )
+}
+
+export function EmptyCard({ icon = 'music_off', title, message, action }) {
+  return (
+    <div className="sgm-empty">
+      <div className="sgm-empty__icon">
+        <span className="material-symbols-outlined" aria-hidden="true">{icon}</span>
+      </div>
+      <h3 className="sgm-empty__title">{title}</h3>
+      {message && <p className="sgm-empty__text">{message}</p>}
+      {action}
+    </div>
+  )
+}
+
+export function RowSkeleton({ count = 5 }) {
+  return (
+    <div className="sgm-list" aria-hidden="true">
+      {Array.from({ length: count }).map((_, i) => (
+        <div key={i} className="sgm-row">
+          <span className="sgm-row__art" style={{ background: 'var(--sgm-high)' }} />
+          <span className="sgm-row__body">
+            <span
+              className="sgm-row__title"
+              style={{ display: 'block', height: 12, width: '70%', background: 'var(--sgm-high)', borderRadius: 4 }}
+            />
+            <span
+              className="sgm-row__sub"
+              style={{ display: 'block', height: 10, width: '40%', background: 'var(--sgm-high)', borderRadius: 4, marginTop: 6 }}
+            />
+          </span>
+        </div>
+      ))}
+    </div>
+  )
+}
