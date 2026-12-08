@@ -5,14 +5,6 @@ import ProtectedRoute from './routes/ProtectedRoute'
 import { useAuthStore } from './store/authStore'
 import { usePlayerStore } from './store/playerStore'
 
-import Home from './pages/Home'
-import Search from './pages/Search'
-import Trending from './pages/Trending'
-import Library from './pages/Library'
-import LikedSongs from './pages/LikedSongs'
-import PlaylistDetail from './pages/PlaylistDetail'
-import AlbumDetail from './pages/AlbumDetail'
-import ArtistDetail from './pages/ArtistDetail'
 import Settings from './pages/Settings'
 import Login from './pages/Login'
 import Signup from './pages/Signup'
@@ -26,6 +18,14 @@ import MobileSearch from './pages/mobile/MobileSearch'
 import MobileLibrary from './pages/mobile/MobileLibrary'
 import MobileProfile from './pages/mobile/MobileProfile'
 import MobileQueue from './pages/mobile/MobileQueue'
+
+import DesktopHome from './pages/desktop/DesktopHome'
+import DesktopSearch from './pages/desktop/DesktopSearch'
+import DesktopLibrary from './pages/desktop/DesktopLibrary'
+import DesktopLikedSongs from './pages/desktop/DesktopLikedSongs'
+import DesktopCollection from './pages/desktop/DesktopCollection'
+import DesktopArtist from './pages/desktop/DesktopArtist'
+import DesktopTrending from './pages/desktop/DesktopTrending'
 
 function useMediaSession() {
   const user = useAuthStore((s) => s.user)
@@ -97,28 +97,28 @@ export default function App() {
       >
         <Route
           path="/"
-          element={<ResponsivePage mobile={MobileHome} desktop={Home} />}
+          element={<ResponsivePage mobile={MobileHome} desktop={DesktopHome} />}
         />
         <Route
           path="/search"
-          element={<ResponsivePage mobile={MobileSearch} desktop={Search} />}
+          element={<ResponsivePage mobile={MobileSearch} desktop={DesktopSearch} />}
         />
-        <Route path="/explore" element={<Trending />} />
-        <Route path="/trending" element={<Trending />} />
+        <Route path="/explore" element={<DesktopTrending />} />
+        <Route path="/trending" element={<DesktopTrending />} />
         <Route
           path="/library"
-          element={<ResponsivePage mobile={MobileLibrary} desktop={Library} />}
+          element={<ResponsivePage mobile={MobileLibrary} desktop={DesktopLibrary} />}
         />
         <Route
           path="/profile"
           element={<ResponsivePage mobile={MobileProfile} desktop={Settings} />}
         />
         <Route path="/queue" element={<MobileQueue />} />
-        <Route path="/liked" element={<LikedSongs />} />
-        <Route path="/playlist/meta/:id" element={<PlaylistDetail external />} />
-        <Route path="/playlist/:id" element={<PlaylistDetail />} />
-        <Route path="/album/:id" element={<AlbumDetail />} />
-        <Route path="/artist/:id" element={<ArtistDetail />} />
+        <Route path="/liked" element={<DesktopLikedSongs />} />
+        <Route path="/playlist/meta/:id" element={<DesktopCollection kind="album" />} />
+        <Route path="/playlist/:id" element={<DesktopCollection kind="playlist" />} />
+        <Route path="/album/:id" element={<DesktopCollection kind="album" />} />
+        <Route path="/artist/:id" element={<DesktopArtist />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="*" element={<NotFound />} />
       </Route>

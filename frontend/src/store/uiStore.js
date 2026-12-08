@@ -12,12 +12,17 @@ function readHistory() {
 
 export const useUiStore = create((set, get) => ({
   sidebarCollapsed: false,
+  rightPanelCollapsed: false,
   nowPlayingOpen: false,
   queueOpen: false,
   searchHistory: readHistory(),
 
   toggleSidebar() {
     set({ sidebarCollapsed: !get().sidebarCollapsed })
+  },
+
+  toggleRightPanel() {
+    set({ rightPanelCollapsed: !get().rightPanelCollapsed })
   },
 
   openNowPlaying() {
