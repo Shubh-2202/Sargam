@@ -65,14 +65,16 @@ export const endpoints = {
     api.put(`/playlists/${id}/reorder`, { trackIds }),
 
   // library
+  // `track` carries the client's already-loaded metadata so the server can
+  // cache YouTube tracks, which Audius cannot resolve by id.
   library: () => api.get('/library'),
-  like: (trackId) => api.post(`/library/like/${trackId}`),
+  like: (trackId, track) => api.post(`/library/like/${trackId}`, track ? { track } : undefined),
   unlike: (trackId) => api.delete(`/library/like/${trackId}`),
   saveAlbum: (id, album) => api.post(`/library/save-album/${id}`, { album }),
   unsaveAlbum: (id) => api.delete(`/library/save-album/${id}`),
   follow: (artistId, artist) => api.post(`/library/follow/${artistId}`, { artist }),
   unfollow: (artistId) => api.delete(`/library/follow/${artistId}`),
-  recent: (trackId) => api.post(`/library/recent/${trackId}`),
+  recent: (trackId, track) => api.post(`/library/recent/${trackId}`, track ? { track } : undefined),
 
   // users
   updateProfile: (body) => api.patch('/users/me', body),

@@ -99,8 +99,12 @@ export function ShortcutTile({ title, subtitle, artwork, mirrors, onClick, to, l
 }
 
 /**
- * List row. Renders as a button when `onPress` is given, otherwise a link when
- * `to` is given. `trailing` may hold a real control (like button, duration).
+ * List row. Renders as a link when `to` is given, otherwise a clickable row.
+ *
+ * `trailing` may contain its own real control (e.g. a Like button). A <button>
+ * cannot legally contain another <button> — the inner one becomes unclickable
+ * and React logs a validateDOMNesting error — so when `trailing` is present the
+ * row itself is a div with role="button" and separate keyboard handling.
  */
 export function TrackRowMobile({ title, subtitle, artwork, mirrors, duration, active, onPress, to, trailing, index }) {
   const inner = (
@@ -123,6 +127,26 @@ export function TrackRowMobile({ title, subtitle, artwork, mirrors, duration, ac
       <Link to={to} className={`sgm-row ${active ? 'sgm-row--active' : ''}`}>
         {inner}
       </Link>
+    )
+  }
+
+  if (trailing) {
+    return (
+      <div
+        role="button"
+        tabIndex={0}
+        className={`sgm-row ${active ? 'sgm-row--active' : ''}`}
+        onClick={onPress}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault()
+            onPress?.()
+          }
+        }}
+        aria-label={`Play ${title}`}
+      >
+        {inner}
+      </div>
     )
   }
 

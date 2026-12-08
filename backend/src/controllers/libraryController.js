@@ -44,9 +44,16 @@ export const likeTrack = asyncHandler(async (req, res) => {
 
   let track = await resolveTrack(trackId)
   if (!track) {
-    const remote = await audius.getTrack(trackId)
-    if (!remote) throw ApiError.notFound('Track not found to like')
-    track = await upsertTrack(remote)
+    // YouTube tracks cannot be resolved through Audius, so accept the client's
+    // already-loaded track metadata and cache it locally. Falling back to
+    // Audius keeps Audius/provider-agnostic ids working as before.
+    if (req.body?.track?.id) {
+      track = await upsertTrack({ ...req.body.track, id: req.body.track.id || trackId })
+    } else {
+      const remote = await audius.getTrack(trackId)
+      if (!remote) throw ApiError.notFound('Track not found to like')
+      track = await upsertTrack(remote)
+    }
   }
 
   if (!lib.likedTracks.some((id) => id.equals(track._id))) {
@@ -125,9 +132,15 @@ export const addRecent = asyncHandler(async (req, res) => {
 
   let track = await resolveTrack(trackId)
   if (!track) {
-    const remote = await audius.getTrack(trackId)
-    if (!remote) throw ApiError.notFound('Track not found')
-    track = await upsertTrack(remote)
+    // Same as likes: YouTube tracks must come from the client, since Audius
+    // cannot resolve them.
+    if (req.body?.track?.id) {
+      track = await upsertTrack({ ...req.body.track, id: req.body.track.id || trackId })
+    } else {
+      const remote = await audius.getTrack(trackId)
+      if (!remote) throw ApiError.notFound('Track not found')
+      track = await upsertTrack(remote)
+    }
   }
 
   lib.recentlyPlayed = lib.recentlyPlayed.filter(

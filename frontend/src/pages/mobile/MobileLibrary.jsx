@@ -22,6 +22,10 @@ export default function MobileLibrary() {
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState('all')
   const [sortIdx, setSortIdx] = useState(0)
+  const [creating, setCreating] = useState(false)
+  const [newName, setNewName] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [createError, setCreateError] = useState('')
 
   const likedSongs = useLibraryStore((s) => s.likedSongs)
   const followedArtists = useLibraryStore((s) => s.followedArtists)
@@ -47,6 +51,31 @@ export default function MobileLibrary() {
       alive = false
     }
   }, [])
+
+  const openCreate = () => {
+    setNewName('')
+    setCreateError('')
+    setCreating(true)
+  }
+
+  const submitCreate = async (e) => {
+    e?.preventDefault?.()
+    const name = newName.trim()
+    if (!name || saving) return
+    setSaving(true)
+    setCreateError('')
+    try {
+      const { data } = await endpoints.createPlaylist({ name })
+      setCreating(false)
+      setNewName('')
+      // Open the new playlist exactly like the desktop flow does.
+      if (data?.playlist?.id) navigate(`/playlist/${data.playlist.id}`)
+    } catch (err) {
+      setCreateError(err.message || 'Could not create that playlist.')
+    } finally {
+      setSaving(false)
+    }
+  }
 
   const sortedPlaylists = useMemo(() => {
     const list = [...playlists]
@@ -78,7 +107,7 @@ export default function MobileLibrary() {
           <button
             type="button"
             className="sgm-iconbtn"
-            onClick={() => navigate('/library')}
+            onClick={openCreate}
             aria-label="Create playlist"
           >
             <span className="material-symbols-outlined">add</span>
@@ -142,7 +171,7 @@ export default function MobileLibrary() {
               <SectionHead
                 title="Playlists"
                 action={
-                  <button type="button" className="sgm-section__cta" onClick={() => navigate('/library')}>
+                  <button type="button" className="sgm-section__cta" onClick={openCreate}>
                     Create
                   </button>
                 }
@@ -152,7 +181,7 @@ export default function MobileLibrary() {
                   icon="queue_music"
                   title="No playlists yet"
                   message="Create your first playlist to start collecting tracks."
-                  action={<button type="button" className="sgm-cta" onClick={() => navigate('/library')}>Create playlist</button>}
+                  action={<button type="button" className="sgm-cta" onClick={openCreate}>Create playlist</button>}
                 />
               ) : (
                 <div className="sgm-list">
@@ -224,6 +253,72 @@ export default function MobileLibrary() {
             </section>
           )}
         </>
+      )}
+
+      {creating && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Create playlist"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 70,
+            background: 'rgba(0,0,0,0.65)',
+            display: 'flex',
+            alignItems: 'flex-end',
+            justifyContent: 'center',
+          }}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setCreating(false)
+          }}
+        >
+          <form
+            onSubmit={submitCreate}
+            style={{
+              width: '100%',
+              maxWidth: 430,
+              background: 'var(--sgm-card)',
+              borderTopLeftRadius: 16,
+              borderTopRightRadius: 16,
+              padding: '16px var(--sgm-page-margin) calc(16px + env(safe-area-inset-bottom, 0px))',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 12,
+            }}
+          >
+            <h2 className="sgm-section__title" style={{ margin: 0 }}>Create playlist</h2>
+            <input
+              autoFocus
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              placeholder="Playlist name"
+              aria-label="Playlist name"
+              style={{
+                width: '100%',
+                borderRadius: 12,
+                background: 'var(--sgm-surface)',
+                border: '1px solid var(--sgm-outline)',
+                color: 'var(--sgm-text)',
+                padding: '10px 12px',
+                fontSize: 14,
+                fontFamily: 'var(--sgm-body)',
+                outline: 'none',
+              }}
+            />
+            {createError && (
+              <p role="alert" style={{ margin: 0, fontSize: 12, color: 'var(--sgm-danger)' }}>{createError}</p>
+            )}
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+              <button type="button" className="sgm-cta sgm-cta--outline" onClick={() => setCreating(false)}>
+                Cancel
+              </button>
+              <button type="submit" className="sgm-cta" disabled={saving || !newName.trim()}>
+                {saving ? 'Creating…' : 'Create'}
+              </button>
+            </div>
+          </form>
+        </div>
       )}
     </MobilePage>
   )

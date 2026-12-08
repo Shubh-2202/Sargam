@@ -118,7 +118,7 @@ export const usePlayerStore = create((set, get) => ({
       }
     }
 
-    endpoints.recent(track.id).catch(() => {})
+    endpoints.recent(track.id, track).catch(() => {})
     if (epoch === currentEpoch()) updateMediaSession(track)
   },
 

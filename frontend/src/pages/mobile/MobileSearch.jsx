@@ -31,7 +31,14 @@ export default function MobileSearch() {
   const pushSearch = useUiStore((s) => s.pushSearch)
   const clearHistory = useUiStore((s) => s.clearSearchHistory)
 
-  const isLiked = useLibraryStore((s) => s.isLiked)
+  // Subscribe to the array itself, not just the `isLiked` function reference.
+  // Selecting only the function never re-renders, because that reference is
+  // stable across likes — so the heart icon appeared stuck on "Like".
+  const likedSongs = useLibraryStore((s) => s.likedSongs)
+  const isLiked = useCallback(
+    (id) => likedSongs.some((t) => t.id === id),
+    [likedSongs]
+  )
   const toggleLike = useLibraryStore((s) => s.toggleLike)
   const playQueue = usePlayerStore((s) => s.playQueue)
 

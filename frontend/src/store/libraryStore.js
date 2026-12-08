@@ -62,7 +62,7 @@ export const useLibraryStore = create((set, get) => ({
     })
     try {
       if (liked) await endpoints.unlike(track.id)
-      else await endpoints.like(track.id)
+      else await endpoints.like(track.id, track)
     } catch (err) {
       // revert
       set({
@@ -108,7 +108,7 @@ export const useLibraryStore = create((set, get) => ({
       recentlyPlayed: [{ track, playedAt: new Date().toISOString() }, ...filtered].slice(0, 50),
     })
     try {
-      await endpoints.recent(track.id)
+      await endpoints.recent(track.id, track)
     } catch {
       /* non-critical */
     }
