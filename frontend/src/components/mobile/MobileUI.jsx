@@ -31,7 +31,22 @@ export function MediaCarouselCard({ title, subtitle, artwork, mirrors, track, tr
   const content = (
     <>
       <div className="sgm-card__art">
-        <Artwork src={artwork} mirrors={mirrors} alt={title} className="w-full h-full" rounded="rounded-none" />
+        {/* Blurred fill + whole poster, so 16:9 thumbnails are never cropped */}
+        <Artwork
+          src={artwork}
+          mirrors={mirrors}
+          alt=""
+          className="sgm-card__art-bg"
+          rounded="rounded-none"
+        />
+        <div className="sgm-card__art-scrim" aria-hidden="true" />
+        <Artwork
+          src={artwork}
+          mirrors={mirrors}
+          alt={title}
+          className="sgm-card__art-fg"
+          rounded="rounded-none"
+        />
         <span className="sgm-card__play" aria-hidden="true">
           <span className="material-symbols-outlined">play_arrow</span>
         </span>

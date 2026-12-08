@@ -60,6 +60,7 @@ export default function DesktopTrending() {
                 tracks={tracks}
                 index={i}
                 onPlay={playQueue}
+                poster
               />
             ))}
           </div>

@@ -350,10 +350,33 @@
   background: var(--sgm-high);
 }
 
-.sgm-card__art img {
+/* YouTube art is a 16:9 poster with baked-in text. Show it whole over a
+   blurred copy of itself so titles stay readable instead of being sliced. */
+.sgm-card__art-bg {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  filter: blur(16px) saturate(1.15);
+  transform: scale(1.35);
+  opacity: 0.7;
+}
+
+.sgm-card__art-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(9, 9, 9, 0.3);
+}
+
+.sgm-card__art-fg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  z-index: 1;
+  padding: 5px;
 }
 
 .sgm-card__body {

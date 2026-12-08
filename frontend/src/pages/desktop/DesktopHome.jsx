@@ -206,6 +206,7 @@ export default function DesktopHome() {
                 tracks={trending}
                 index={i}
                 onPlay={play}
+                poster
               />
             ))}
           </div>
@@ -261,6 +262,7 @@ export default function DesktopHome() {
                   tracks={list}
                   index={i}
                   onPlay={play}
+                  poster
                 />
               ))}
             </div>
