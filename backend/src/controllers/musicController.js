@@ -37,7 +37,7 @@ export const search = asyncHandler(async (req, res) => {
   if (provider === 'youtube') {
     let tracks = await youtube.searchMusic(q, limit).catch(() => [])
     if (wantsCovers(req) && tracks.length) {
-      tracks = await attachAlbumArt(tracks, { max: 8 })
+      tracks = await attachAlbumArt(tracks, { max: Math.min(limit, 20) })
     }
     return res.json({ query: q, provider, tracks, artists: [], playlists: [] })
   }
@@ -64,11 +64,10 @@ export const trending = asyncHandler(async (req, res) => {
 
   if (provider === 'youtube') {
     let tracks = await youtube.trending(limit, { force }).catch(() => [])
-    // Resolve real square covers on the card surfaces. Measured cost is
-    // ~0.9s cold and ~1ms cached, and a miss leaves the thumbnail, so this
-    // cannot make the request meaningfully slower.
+    // Resolve real square covers on the card surfaces. The resolver's token
+    // bucket keeps Apple within limits; misses are enriched in the background.
     if (wantsCovers(req) && tracks.length) {
-      tracks = await attachAlbumArt(tracks, { max: 10, concurrency: 8 })
+      tracks = await attachAlbumArt(tracks, { max: Math.min(limit, 24) })
     }
     return res.json({ provider, region: 'IN', tracks, underground: [] })
   }
