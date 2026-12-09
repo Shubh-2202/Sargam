@@ -415,10 +415,11 @@ export const youtube = {
 
     let tracks = await searchAny(biased)
 
-    // If the biased query only yielded compilations, retry the raw query so we
-    // never return an empty list.
-    if (!tracks.some((v) => isSongLength(v.duration))) {
-      tracks = [...tracks, ...(await searchAny(query))]
+    // Sparse queries benefit from a second, unbiased search. Merge both so a
+    // popular song isn't missed just because the "song" bias changed the set.
+    if (tracks.length < Math.min(limit, 12) || !tracks.some((v) => isSongLength(v.duration))) {
+      const extra = await searchAny(query).catch(() => [])
+      tracks = [...tracks, ...extra]
     }
 
     const ordered = orderBySongs(uniqueById(tracks)).slice(0, limit)

@@ -42,9 +42,8 @@ export const search = asyncHandler(async (req, res) => {
     const fetchLimit = Math.min(Math.max(limit * 2, limit + 10), 50)
     let tracks = await youtube.searchMusic(q, fetchLimit).catch(() => [])
     tracks = diversifySearchTracks(tracks, limit, 2, q)
-    if (wantsCovers(req) && tracks.length) {
-      tracks = await attachAlbumArt(tracks, { max: Math.min(limit, 20) })
-    }
+    // Search returns provider thumbnails immediately; square-cover resolution
+    // happens on album/playlist surfaces, never on the search critical path.
     return res.json({ query: q, provider, tracks, artists: [], playlists: [] })
   }
 

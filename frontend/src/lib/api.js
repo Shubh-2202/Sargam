@@ -44,8 +44,8 @@ export const endpoints = {
   reset: (body) => api.post('/auth/reset', body),
 
   // music
-  search: (q, type = 'all', provider = 'youtube') =>
-    api.get('/music/search', { params: { q, type, provider } }),
+  search: (q, type = 'all', provider = 'youtube', params = {}) =>
+    api.get('/music/search', { params: { q, type, provider, ...params } }),
   trending: (params) => api.get('/music/trending', { params: { provider: 'youtube', ...params } }),
   onRepeat: (params) => api.get('/music/on-repeat', { params }),
   curated: (id, params) => api.get(`/music/curated/${id}`, { params }),
