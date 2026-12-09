@@ -205,11 +205,16 @@
 
 .sgp-layout {
   width: 100%;
-  max-width: 1180px;
+  max-width: 1280px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: clamp(32px, 4vw, 64px);
   align-items: center;
+  padding: clamp(22px, 3vh, 32px);
+  border-radius: 22px;
+  background: #121212;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.48);
 }
 
 .sgp-stage {
@@ -518,8 +523,9 @@
   width: 100%;
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 36px;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 6px;
   flex-wrap: nowrap;
 }
 
@@ -969,6 +975,7 @@
 
   .sgp-layout {
     gap: 32px;
+    padding: 20px;
   }
 
   .sgp-stage {
