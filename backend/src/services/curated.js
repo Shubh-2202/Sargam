@@ -321,7 +321,12 @@ export async function getCurated(id, limit = 12) {
   const cached = caches.get(cacheKey)
   if (cached) return cached.tracks.slice(0, max)
 
-  const selection = selectSeeds(id, collection.seeds, bucket, max)
+  const selection = selectSeeds(
+    id,
+    collection.seeds,
+    bucket,
+    Math.min(max + 3, collection.seeds.length)
+  )
 
   let request = inflight.get(cacheKey)
   if (!request) {
