@@ -676,17 +676,69 @@
 /* Lyrics / more panel */
 .sgp-sheet {
   width: 100%;
+  max-height: 220px;
   border-radius: 12px;
   background: rgba(18, 18, 18, 0.85);
   border: 1px solid var(--sgp-border-subtle);
   padding: 16px;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
   animation: sgpSheet 240ms var(--sgp-ease-in) both;
-  cursor: pointer;
   text-align: left;
+}
+
+/* Long sheets scroll inside the card so the transport stays on screen. */
+.sgp-sheet__lyrics {
+  max-height: 180px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-right: 4px;
+}
+
+.sgp-sheet__lyrics::-webkit-scrollbar {
+  width: 8px;
+}
+
+.sgp-sheet__lyrics::-webkit-scrollbar-thumb {
+  background: #3a3a3a;
+  border-radius: 999px;
+}
+
+.sgp-sheet__line {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--sgp-text-secondary);
+  transition: color 120ms ease-out;
+}
+
+.sgp-sheet__line.is-active {
+  color: #fff;
+  font-weight: 600;
+}
+
+.sgp-sheet__close {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--sgp-text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.sgp-sheet__close:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
 }
 
 @keyframes sgpSheet {

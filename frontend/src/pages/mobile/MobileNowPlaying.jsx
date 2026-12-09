@@ -4,6 +4,7 @@ import { usePlayerStore } from '../../store/playerStore'
 import { useLibraryStore } from '../../store/libraryStore'
 import { useUiStore } from '../../store/uiStore'
 import { secondsToTime } from '../../lib/format'
+import { useLyrics, activeLineIndex } from '../../lib/useLyrics'
 import Artwork from '../../components/ui/Artwork'
 import { MobilePage } from '../../components/mobile/MobileUI'
 
@@ -36,6 +37,7 @@ export default function MobileNowPlaying() {
   const toggleQueue = useUiStore((s) => s.toggleQueue)
 
   const [toast, setToast] = useState('')
+  const [showLyrics, setShowLyrics] = useState(false)
   const toastTimer = useRef(null)
 
   const flash = useCallback((msg) => {
@@ -194,9 +196,19 @@ export default function MobileNowPlaying() {
             </button>
           </div>
 
-          {/* Mobile has no volume controls (per spec). The queue button keeps
-              the row balanced on its own rather than leaving a gap. */}
+          {/* Mobile has no volume controls (per spec). Lyrics and the queue
+              button keep the row balanced rather than leaving a gap. */}
           <div className="sgm-np__volume">
+            <button
+              type="button"
+              className="sgm-iconbtn"
+              onClick={() => setShowLyrics((v) => !v)}
+              aria-label={showLyrics ? 'Hide lyrics' : 'Show lyrics'}
+              aria-pressed={showLyrics}
+              style={showLyrics ? { color: 'var(--sgm-primary)' } : undefined}
+            >
+              <span className="material-symbols-outlined">lyrics</span>
+            </button>
             <button
               type="button"
               className="sgm-iconbtn"
@@ -206,6 +218,8 @@ export default function MobileNowPlaying() {
               <span className="material-symbols-outlined">queue_music</span>
             </button>
           </div>
+
+          {showLyrics && <MobileLyrics track={current} currentTime={currentTime} />}
         </main>
       </div>
 
@@ -229,6 +243,47 @@ export default function MobileNowPlaying() {
         </div>
       )}
     </div>
+  )
+}
+
+/**
+ * Lyrics sheet for the mobile player. Scrolls on its own so a long sheet never
+ * pushes the transport controls out of view.
+ */
+function MobileLyrics({ track, currentTime }) {
+  const { status, lyrics } = useLyrics(track)
+  const synced = lyrics?.syncedLyrics || []
+  const active = activeLineIndex(synced, currentTime)
+
+  let body
+  if (status === 'loading') {
+    body = <p className="sgm-lyrics__hint">Loading lyrics…</p>
+  } else if (status === 'error') {
+    body = <p className="sgm-lyrics__hint">Couldn&rsquo;t load lyrics right now.</p>
+  } else if (status === 'empty' || !lyrics) {
+    body = <p className="sgm-lyrics__hint">No lyrics available for this track.</p>
+  } else {
+    const lines =
+      synced.length > 0
+        ? synced
+        : String(lyrics.plainLyrics || '')
+            .split('\n')
+            .map((text) => ({ text }))
+
+    body = lines.map((line, i) => (
+      <p
+        key={i}
+        className={`sgm-lyrics__line ${i === active && synced.length > 0 ? 'is-active' : ''}`}
+      >
+        {line.text || '\u00A0'}
+      </p>
+    ))
+  }
+
+  return (
+    <section className="sgm-lyrics" aria-label="Lyrics">
+      {body}
+    </section>
   )
 }
 

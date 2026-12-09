@@ -7,6 +7,7 @@ import {
   getPlaylist,
   stream,
   cacheTrack,
+  lyrics,
 } from '../controllers/musicController.js'
 
 const router = Router()
@@ -18,5 +19,6 @@ router.post('/track/:id/cache', cacheTrack)
 router.get('/artist/:id', getArtist)
 router.get('/playlist/:id', getPlaylist)
 router.get('/stream/:id', stream)
+router.get('/lyrics', lyrics)
 
 export default router

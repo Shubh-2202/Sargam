@@ -1,6 +1,7 @@
 import { audius } from '../services/audius.js'
 import { youtube } from '../services/youtube.js'
 import { attachAlbumArt } from '../services/itunesArtwork.js'
+import { findLyrics } from '../services/lyrics.js'
 import { upsertTrack } from '../services/trackCache.js'
 import { ApiError } from '../utils/ApiError.js'
 import { asyncHandler } from '../utils/asyncHandler.js'
@@ -108,6 +109,25 @@ export const getPlaylist = asyncHandler(async (req, res) => {
   const playlist = await audius.getPlaylist(req.params.id)
   if (!playlist) throw ApiError.notFound('Playlist not found')
   res.json({ playlist })
+})
+
+/**
+ * Lyrics for a track. Looked up by title/artist/duration rather than provider
+ * id, because no streaming provider exposes lyrics and LRCLIB indexes songs.
+ * A miss is a normal outcome, not an error.
+ */
+export const lyrics = asyncHandler(async (req, res) => {
+  const title = String(req.query.title || '').trim()
+  const artist = String(req.query.artist || '').trim()
+  const duration = Number(req.query.duration) || 0
+
+  if (!title) throw ApiError.badRequest('A track title is required')
+
+  const result = await findLyrics(title, artist, duration).catch(() => null)
+  if (!result) {
+    return res.json({ lyrics: null, found: false })
+  }
+  res.json({ lyrics: result, found: true })
 })
 
 /**

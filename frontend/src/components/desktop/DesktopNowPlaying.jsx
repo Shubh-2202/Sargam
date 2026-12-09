@@ -3,8 +3,61 @@ import { usePlayerStore } from '../../store/playerStore'
 import { useLibraryStore } from '../../store/libraryStore'
 import { useUiStore } from '../../store/uiStore'
 import { secondsToTime } from '../../lib/format'
+import { useLyrics, activeLineIndex } from '../../lib/useLyrics'
 import Artwork from '../ui/Artwork'
 import './desktop.css'
+
+/**
+ * Lyrics for the current track, with the synced line following playback.
+ *
+ * Falls back to plain lyrics (no highlight) when the provider has no synced
+ * timings, and states plainly when there are no lyrics at all — nothing is
+ * fabricated.
+ */
+function LyricsBlock({ track, currentTime }) {
+  const { status, lyrics } = useLyrics(track)
+  const synced = lyrics?.syncedLyrics || []
+  const active = activeLineIndex(synced, currentTime)
+
+  let body
+  if (status === 'loading') {
+    body = <p className="sgd-np__hint">Loading lyrics…</p>
+  } else if (status === 'error') {
+    body = <p className="sgd-np__hint">Couldn&rsquo;t load lyrics right now.</p>
+  } else if (status === 'empty' || !lyrics) {
+    body = <p className="sgd-np__hint">No lyrics available for this track.</p>
+  } else if (synced.length > 0) {
+    body = (
+      <div className="sgd-np__lyrics">
+        {synced.map((line, i) => (
+          <p
+            key={`${line.time}-${i}`}
+            className={`sgd-np__lyric ${i === active ? 'is-active' : ''}`}
+          >
+            {line.text || '\u00A0'}
+          </p>
+        ))}
+      </div>
+    )
+  } else {
+    body = (
+      <div className="sgd-np__lyrics">
+        {String(lyrics.plainLyrics || '')
+          .split('\n')
+          .map((line, i) => (
+            <p key={i} className="sgd-np__lyric">{line || '\u00A0'}</p>
+          ))}
+      </div>
+    )
+  }
+
+  return (
+    <section className="sgd-np__block" aria-label="Lyrics">
+      <p className="sgd-np__label" style={{ marginBottom: 8 }}>Lyrics</p>
+      {body}
+    </section>
+  )
+}
 
 /**
  * Right Now Playing panel.
@@ -139,12 +192,9 @@ export default function DesktopNowPlaying() {
               </div>
             )}
 
-            {/* Lyrics — no lyrics integration exists yet, so this states that
-                plainly rather than showing fabricated text. */}
-            <section className="sgd-np__block" aria-label="Lyrics">
-              <p className="sgd-np__label" style={{ marginBottom: 8 }}>Lyrics</p>
-              <p className="sgd-np__hint">Lyrics aren&rsquo;t available for this track yet.</p>
-            </section>
+            {/* Lyrics — resolved from the lyrics provider, with the active
+                synced line following real playback position. */}
+            <LyricsBlock track={current} currentTime={currentTime} />
 
             {/* Next in queue — real upcoming tracks */}
             <section className="sgd-np__block" aria-label="Next in queue">

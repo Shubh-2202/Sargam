@@ -58,6 +58,10 @@ export function cleanTitle(title) {
     .replace(/\b(?:slowed|reverb|slowed\s*\+\s*reverb|lofi|lo-?fi)\b/gi, '')
     // A trailing "- Video" / "- Lyric Video" is uploader labelling, not art.
     .replace(/\s*[-–—:]\s*(?:video|lyric(?:s)?|audio|full\s*song|song)\b.*$/gi, '')
+    // "SONG: Title" is a YouTube movie/soundtrack prefix, not part of the name.
+    // Titles beginning with a single-word all-caps token ("MUSIC:", "SONG:",
+    // "KING:") keep their real name after the colon.
+    .replace(/^[A-Z0-9]{2,8}:\s+(?=\S)/, '')
     // Drop empty parentheses/brackets and stray separators left behind.
     .replace(/\(\s*\)/g, ' ')
     .replace(/\[\s*\]/g, ' ')
@@ -71,7 +75,8 @@ export function cleanArtist(artist) {
   return String(artist || '')
     .replace(/\s+and\s+\d+\s+more$/i, '')
     .replace(/\s*(?:·|\||—)\s*.*$/, '')
-    .replace(/\b(?:official|records|music|studio|entertainment)\b/gi, '')
+    .replace(/\b(?:official|records|studio|entertainment)\b/gi, '')
+    .replace(/\s{2,}/g, ' ')
     .trim()
 }
 

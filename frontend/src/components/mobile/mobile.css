@@ -778,6 +778,50 @@
 
 /* ------------------------------------------------------------ now playing */
 
+/* Lyrics sheet inside the mobile player: own scroll area so the transport
+   controls stay reachable on a long sheet. */
+.sgm-lyrics {
+  max-height: 220px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(20, 20, 20, 0.7);
+  border: 1px solid var(--sgm-outline);
+}
+
+.sgm-lyrics::-webkit-scrollbar {
+  width: 8px;
+}
+
+.sgm-lyrics::-webkit-scrollbar-thumb {
+  background: #3a3a3a;
+  border-radius: 999px;
+}
+
+.sgm-lyrics__line {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--sgm-muted);
+  transition: color 120ms ease-out;
+}
+
+.sgm-lyrics__line.is-active {
+  color: #fff;
+  font-weight: 600;
+}
+
+.sgm-lyrics__hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--sgm-muted);
+}
+
 .sgm-np {
   position: relative;
   display: flex;

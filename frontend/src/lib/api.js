@@ -51,6 +51,9 @@ export const endpoints = {
   artist: (id) => api.get(`/music/artist/${id}`),
   playlistMeta: (id) => api.get(`/music/playlist/${id}`),
   streamUrl: (id) => `${baseURL}/music/stream/${id}`,
+  // Lyrics are looked up by title/artist (no provider exposes them per id).
+  lyrics: (title, artist, duration) =>
+    api.get('/music/lyrics', { params: { title, artist, duration } }),
 
   // playlists
   playlists: () => api.get('/playlists'),

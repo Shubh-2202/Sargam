@@ -1447,6 +1447,28 @@
   color: var(--d-muted);
 }
 
+/* Lyrics run inside the scrollable right body, so the block is never clipped. */
+.sgd-np__lyrics {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-right: 4px;
+}
+
+.sgd-np__lyric {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--d-muted);
+  transition: color 120ms ease-out;
+}
+
+/* The line being sung right now. */
+.sgd-np__lyric.is-active {
+  color: var(--d-text);
+  font-weight: 600;
+}
+
 .sgd-np__progress {
   flex-shrink: 0;
   display: flex;

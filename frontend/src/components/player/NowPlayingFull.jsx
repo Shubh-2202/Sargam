@@ -5,6 +5,7 @@ import { useLibraryStore } from '../../store/libraryStore'
 import { useUiStore } from '../../store/uiStore'
 import { secondsToTime } from '../../lib/format'
 import { artworkCandidates } from '../../lib/artwork'
+import { useLyrics, activeLineIndex } from '../../lib/useLyrics'
 import Artwork from '../ui/Artwork'
 import './playerV2.css'
 
@@ -254,15 +255,22 @@ export default function NowPlayingFull() {
             </button>
           </div>
 
-          {/* Lyrics peek */}
+          {/* Lyrics sheet — real lyrics, synced line follows playback. */}
           {showLyrics && (
-            <button type="button" className="sgp-sheet" onClick={handleLyrics}>
-              <div>
+            <div className="sgp-sheet">
+              <div style={{ minWidth: 0, flex: 1 }}>
                 <span className="sgp-sheet__label">Lyrics</span>
-                <span className="sgp-sheet__body">Lyrics aren't available for this track yet.</span>
+                <LyricsSheet track={current} currentTime={currentTime} />
               </div>
-              <span className="material-symbols-outlined" aria-hidden="true">lyrics</span>
-            </button>
+              <button
+                type="button"
+                className="sgp-sheet__close"
+                onClick={handleLyrics}
+                aria-label="Hide lyrics"
+              >
+                <span className="material-symbols-outlined" aria-hidden="true">close</span>
+              </button>
+            </div>
           )}
 
           <div className="sgp-divider" />
@@ -338,6 +346,48 @@ export default function NowPlayingFull() {
       </main>
 
       {toast && <div className="sgp-toast" role="status">{toast}</div>}
+    </div>
+  )
+}
+
+/**
+ * Lyrics for the full-screen player.
+ *
+ * Scrolls inside its own sheet so a long sheet never pushes the transport
+ * controls off-screen. States plainly when the provider has no lyrics.
+ */
+function LyricsSheet({ track, currentTime }) {
+  const { status, lyrics } = useLyrics(track)
+  const synced = lyrics?.syncedLyrics || []
+  const active = activeLineIndex(synced, currentTime)
+
+  if (status === 'loading') {
+    return <span className="sgp-sheet__body">Loading lyrics…</span>
+  }
+  if (status === 'error') {
+    return <span className="sgp-sheet__body">Couldn&rsquo;t load lyrics right now.</span>
+  }
+  if (status === 'empty' || !lyrics) {
+    return <span className="sgp-sheet__body">No lyrics available for this track.</span>
+  }
+
+  const lines =
+    synced.length > 0
+      ? synced
+      : String(lyrics.plainLyrics || '')
+          .split('\n')
+          .map((text) => ({ text, time: null }))
+
+  return (
+    <div className="sgp-sheet__lyrics">
+      {lines.map((line, i) => (
+        <p
+          key={i}
+          className={`sgp-sheet__line ${i === active && synced.length > 0 ? 'is-active' : ''}`}
+        >
+          {line.text || '\u00A0'}
+        </p>
+      ))}
     </div>
   )
 }
