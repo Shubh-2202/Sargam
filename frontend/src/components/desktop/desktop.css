@@ -115,11 +115,36 @@
 }
 
 .sgd__right.is-collapsed {
-  width: 0;
+  width: 56px;
   padding: 0;
-  border: 0;
-  opacity: 0;
-  pointer-events: none;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Collapsed rail: the expand control must always stay visible. */
+.sgd__right.is-collapsed .sgd-right__inner {
+  align-items: center;
+  padding: 12px 8px;
+  gap: 12px;
+}
+
+.sgd__right.is-collapsed .sgd-iconbtn {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+}
+
+.sgd-right__rail-label {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-family: var(--d-body);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--d-muted);
+  white-space: nowrap;
+  user-select: none;
 }
 
 .sgd__center-scroll::-webkit-scrollbar {

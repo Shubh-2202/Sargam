@@ -104,9 +104,13 @@ export default function DesktopNowPlaying() {
             className="sgd-iconbtn"
             onClick={toggleRightPanel}
             aria-label="Expand now playing panel"
+            title="Expand panel"
           >
             <span className="material-symbols-outlined">chevron_left</span>
           </button>
+          <span className="sgd-right__rail-label" aria-hidden="true">
+            Now Playing
+          </span>
         </div>
       </aside>
     )
