@@ -74,41 +74,67 @@ function officialScore(track) {
 }
 
 /**
- * Group search hits by song, rank the original first, then interleave groups so
- * one song can contribute at most `maxPerSong` rows and the rest stays varied.
+ * Group search hits into real duplicate families without burying popular songs.
+ *
+ * - Multi-word titles ("Arz Kiya Hai") group every re-upload of that title.
+ * - One-word/generic titles ("Addiction") only group the same artist or the same
+ *   recording length, so different songs sharing a word all survive.
+ * - The first appearance of each family keeps its original YouTube order; the
+ *   official/original upload is moved to the front inside that family only.
  */
 export function diversifySearchTracks(tracks, limit = 20, maxPerSong = 2, query = '') {
-  const groups = new Map()
+  const clusters = []
   const q = normalize(query)
-  const tokens = q.split(' ').filter(Boolean)
-  // A song search should cap every upload that mentions the title. An artist
-  // search should not: those tracks are different songs by the same person.
+  const qTokens = q.split(' ').filter(Boolean)
   const artistSearch = q && tracks.some((t) => normalize(t.artist).includes(q))
-  const useQueryKey = q && tokens.length > 0 && tokens.length <= 3 && !artistSearch
+  // Multi-word song searches (e.g. "arz kiya hai") should cap every re-upload
+  // of that phrase. One-word titles like "addiction" are too generic for this:
+  // different songs share the word, so they are clustered by artist/duration.
+  const queryFamily = qTokens.length >= 2 && !artistSearch
 
   tracks.forEach((track, index) => {
     const titleNorm = normalize(track.title)
-    const key =
-      useQueryKey && tokens.every((token) => titleNorm.includes(token))
-        ? `q:${q}`
-        : songKey(track) || titleNorm
-    if (!groups.has(key)) groups.set(key, [])
-    groups.get(key).push({ track, index, score: officialScore(track) })
+    const matchesQuery =
+      queryFamily && qTokens.every((token) => titleNorm.includes(token))
+    const core = matchesQuery ? `q:${q}` : songKey(track) || titleNorm
+    const artist = normalize(cleanArtist(track.artist))
+    const duration = Number(track.duration) || 0
+    const multiWord = matchesQuery || core.split(' ').filter(Boolean).length >= 2
+
+    const cluster = clusters.find(
+      (c) =>
+        c.core === core &&
+        (multiWord ||
+          c.artistKeys.has(artist) ||
+          (duration > 0 &&
+            c.durations.some((d) => d > 0 && Math.abs(d - duration) <= 3)))
+    )
+
+    const entry = { track, index, score: officialScore(track) }
+
+    if (cluster) {
+      cluster.entries.push(entry)
+      cluster.artistKeys.add(artist)
+      if (duration > 0) cluster.durations.push(duration)
+    } else {
+      clusters.push({
+        core,
+        firstIndex: index,
+        entries: [entry],
+        artistKeys: new Set([artist]),
+        durations: duration > 0 ? [duration] : [],
+      })
+    }
   })
 
-  const ordered = [...groups.values()]
-    .map((list) =>
-      list
-        .sort((a, b) => b.score - a.score || a.index - b.index)
-        .slice(0, maxPerSong)
-    )
-    .sort((a, b) => b[0].score - a[0].score || a[0].index - b[0].index)
-
   const out = []
-  for (let rank = 0; rank < maxPerSong && out.length < limit; rank += 1) {
-    for (const group of ordered) {
-      if (out.length >= limit) break
-      if (group[rank]) out.push(group[rank].track)
+  for (const cluster of clusters.sort((a, b) => a.firstIndex - b.firstIndex)) {
+    const ranked = cluster.entries
+      .sort((a, b) => b.score - a.score || a.index - b.index)
+      .slice(0, maxPerSong)
+    for (const entry of ranked) {
+      if (out.length >= limit) return out
+      out.push(entry.track)
     }
   }
   return out

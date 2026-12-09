@@ -1,16 +1,13 @@
-import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
+import { useEffect, useRef, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { usePlayerStore } from '../../store/playerStore'
 import { useLibraryStore } from '../../store/libraryStore'
 import { useUiStore } from '../../store/uiStore'
 import { secondsToTime } from '../../lib/format'
-import { artworkCandidates } from '../../lib/artwork'
 import { useLyrics, activeLineIndex } from '../../lib/useLyrics'
 import Artwork from '../ui/Artwork'
+import Doodles from '../decor/Doodles'
 import './playerV2.css'
-
-// SARGAM fallback artwork, used only when a track has no usable artwork.
-const FALLBACK_ART = '/images/player-bg.jpg'
 
 function providerLabel(provider) {
   if (provider === 'youtube') return 'YouTube'
@@ -47,7 +44,6 @@ export default function NowPlayingFull() {
   const isLiked = useLibraryStore((s) => (current ? s.isLiked(current.id) : false))
   const toggleLike = useLibraryStore((s) => s.toggleLike)
 
-  const [showLyrics, setShowLyrics] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [toast, setToast] = useState('')
   const menuRef = useRef(null)
@@ -61,14 +57,12 @@ export default function NowPlayingFull() {
   // Reset transient panels when the overlay opens/closes or track changes.
   useEffect(() => {
     if (!open) {
-      setShowLyrics(false)
       setMenuOpen(false)
       setToast('')
     }
   }, [open])
 
   useEffect(() => {
-    setShowLyrics(false)
     setMenuOpen(false)
   }, [current?.id])
 
@@ -120,14 +114,10 @@ export default function NowPlayingFull() {
     if (current.artistId) navigate(`/artist/${current.artistId}`)
   }
 
-  const handleLyrics = () => {
-    setShowLyrics((v) => !v)
-  }
-
   return (
     <div className="sgp" role="dialog" aria-modal="true" aria-label="Now playing">
-      {/* Background: synchronized to the current track's artwork */}
-      <SyncedBackground artwork={current.artwork} mirrors={current.mirrors} trackId={current.id} />
+      {/* Same desktop doodle background as the rest of the app. */}
+      <Doodles variant="nowplaying" kind="desktop" />
 
       {/* Header */}
       <header className="sgp-header">
@@ -155,7 +145,8 @@ export default function NowPlayingFull() {
 
       {/* Stage */}
       <main className="sgp-main">
-        <div className="sgp-stage">
+        <div className="sgp-layout">
+          <div className="sgp-stage">
           {/* Album artwork */}
           <button
             type="button"
@@ -255,38 +246,10 @@ export default function NowPlayingFull() {
             </button>
           </div>
 
-          {/* Lyrics sheet — real lyrics, synced line follows playback. */}
-          {showLyrics && (
-            <div className="sgp-sheet">
-              <div style={{ minWidth: 0, flex: 1 }}>
-                <span className="sgp-sheet__label">Lyrics</span>
-                <LyricsSheet track={current} currentTime={currentTime} />
-              </div>
-              <button
-                type="button"
-                className="sgp-sheet__close"
-                onClick={handleLyrics}
-                aria-label="Hide lyrics"
-              >
-                <span className="material-symbols-outlined" aria-hidden="true">close</span>
-              </button>
-            </div>
-          )}
-
           <div className="sgp-divider" />
 
           {/* Bottom row */}
           <div className="sgp-actions">
-            <button
-              type="button"
-              className="sgp-action"
-              onClick={handleLyrics}
-              aria-pressed={showLyrics}
-            >
-              <span className="material-symbols-outlined" aria-hidden="true">lyrics</span>
-              <span>Lyrics</span>
-            </button>
-
             <button
               type="button"
               className="sgp-action"
@@ -343,6 +306,8 @@ export default function NowPlayingFull() {
             </div>
           </div>
         </div>
+        <FullLyrics track={current} currentTime={currentTime} onSeek={seek} />
+      </div>
       </main>
 
       {toast && <div className="sgp-toast" role="status">{toast}</div>}
@@ -351,124 +316,72 @@ export default function NowPlayingFull() {
 }
 
 /**
- * Lyrics for the full-screen player.
+ * Large lyrics panel for the desktop full-screen player.
  *
- * Scrolls inside its own sheet so a long sheet never pushes the transport
- * controls off-screen. States plainly when the provider has no lyrics.
+ * Auto-scrolls the active line, seeks when a line is clicked, and falls back to
+ * plain lyrics when the provider has no timings.
  */
-function LyricsSheet({ track, currentTime }) {
+function FullLyrics({ track, currentTime, onSeek }) {
   const { status, lyrics } = useLyrics(track)
   const synced = lyrics?.syncedLyrics || []
   const active = activeLineIndex(synced, currentTime)
+  const bodyRef = useRef(null)
+  const activeRef = useRef(null)
 
+  useEffect(() => {
+    const body = bodyRef.current
+    const line = activeRef.current
+    if (!body || !line || active < 0) return
+    const bodyRect = body.getBoundingClientRect()
+    const lineRect = line.getBoundingClientRect()
+    const target =
+      body.scrollTop + (lineRect.top - bodyRect.top) - body.clientHeight / 2 + lineRect.height / 2
+    body.scrollTo({ top: Math.max(0, target), behavior: 'smooth' })
+  }, [active])
+
+  let content
   if (status === 'loading') {
-    return <span className="sgp-sheet__body">Loading lyrics…</span>
-  }
-  if (status === 'error') {
-    return <span className="sgp-sheet__body">Couldn&rsquo;t load lyrics right now.</span>
-  }
-  if (status === 'empty' || !lyrics) {
-    return <span className="sgp-sheet__body">No lyrics available for this track.</span>
-  }
-
-  const lines =
-    synced.length > 0
-      ? synced
-      : String(lyrics.plainLyrics || '')
-          .split('\n')
-          .map((text) => ({ text, time: null }))
-
-  return (
-    <div className="sgp-sheet__lyrics">
-      {lines.map((line, i) => (
-        <p
-          key={i}
-          className={`sgp-sheet__line ${i === active && synced.length > 0 ? 'is-active' : ''}`}
-        >
-          {line.text || '\u00A0'}
+    content = <p className="sgp-lyrics-hint">Loading lyrics…</p>
+  } else if (status === 'error') {
+    content = <p className="sgp-lyrics-hint">Couldn&rsquo;t load lyrics right now.</p>
+  } else if (status === 'empty' || !lyrics) {
+    content = <p className="sgp-lyrics-hint">No lyrics available for this track.</p>
+  } else if (synced.length > 0) {
+    content = synced.map((line, i) => (
+      <button
+        key={`${line.time}-${i}`}
+        type="button"
+        ref={i === active ? activeRef : null}
+        className={`sgp-lyrics-line sgp-lyrics-line--seek ${i === active ? 'is-active' : ''}`}
+        onClick={() => onSeek?.(line.time)}
+        title={`Seek to ${secondsToTime(Math.floor(line.time))}`}
+      >
+        {line.text || '\u00A0'}
+      </button>
+    ))
+  } else {
+    content = String(lyrics.plainLyrics || '')
+      .split('\n')
+      .map((text, i) => (
+        <p key={i} className="sgp-lyrics-line is-static">
+          {text || '\u00A0'}
         </p>
-      ))}
-    </div>
-  )
-}
-
-/**
- * Full-screen artwork background that follows the current track.
- *
- * - Uses the track's own artwork (same URL family as the album art).
- * - Two stacked layers crossfade (700ms) when the artwork changes.
- * - Tries mirrors if the primary artwork fails; falls back to SARGAM art.
- * - Never blurs; scrim + vignette keep text legible.
- */
-function SyncedBackground({ artwork, mirrors, trackId }) {
-  // Best-quality-first candidate chain (maxres → sd → hq, then mirrors).
-  const mirrorsKey = (mirrors || []).join('|')
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const sources = useMemo(() => {
-    const chain = artworkCandidates(artwork, mirrors)
-    return chain.length ? chain : [FALLBACK_ART]
-  }, [artwork, mirrorsKey])
-  const primary = sources[0] || FALLBACK_ART
-
-  const [activeSrc, setActiveSrc] = useState(primary)
-  // Keep at most two layers: the outgoing (fading out) and the new (fading in).
-  // The last layer is always the active one.
-  const [layers, setLayers] = useState([{ src: primary, key: 0 }])
-  const srcIndexRef = useRef(0)
-
-  // When the track or its artwork changes, reset retry and switch source.
-  useEffect(() => {
-    srcIndexRef.current = 0
-    setActiveSrc(primary)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [trackId, primary])
-
-  // Append the new source as a fresh layer so it crossfades over the previous.
-  useEffect(() => {
-    setLayers((prev) => {
-      if (prev[prev.length - 1]?.src === activeSrc) return prev
-      const nextKey = (prev[prev.length - 1]?.key ?? 0) + 1
-      return [...prev, { src: activeSrc, key: nextKey }].slice(-2)
-    })
-  }, [activeSrc])
-
-  // Preload the chosen image; step down the quality ladder on 404, then fallback.
-  useEffect(() => {
-    if (!activeSrc || activeSrc === FALLBACK_ART) return
-    let cancelled = false
-    const img = new Image()
-    img.onerror = () => {
-      if (cancelled) return
-      const nextIdx = srcIndexRef.current + 1
-      if (nextIdx < sources.length) {
-        srcIndexRef.current = nextIdx
-        setActiveSrc(sources[nextIdx])
-      } else if (activeSrc !== FALLBACK_ART) {
-        setActiveSrc(FALLBACK_ART)
-      }
-    }
-    img.src = activeSrc
-    return () => {
-      cancelled = true
-    }
-  }, [activeSrc, sources])
+      ))
+  }
 
   return (
-    <div className="sgp-bg" aria-hidden="true">
-      {layers.map((layer, i) => (
-        <img
-          key={layer.key}
-          src={layer.src}
-          alt=""
-          draggable="false"
-          decoding="async"
-          fetchpriority={i === layers.length - 1 ? 'high' : 'low'}
-          className={`sgp-bg__slide ${i === layers.length - 1 ? 'is-active' : ''}`}
-        />
-      ))}
-      <div className="sgp-bg__scrim" />
-      <div className="sgp-bg__vignette" />
-    </div>
+    <section className="sgp-lyrics-card" aria-label="Lyrics">
+      <div className="sgp-lyrics-head">
+        <span className="sgp-lyrics-title">Lyrics</span>
+        {synced.length > 0 && <span className="sgp-lyrics-live">Live</span>}
+      </div>
+      <div
+        className={`sgp-lyrics-body ${synced.length > 0 ? 'is-synced' : 'is-static'}`}
+        ref={bodyRef}
+      >
+        {content}
+      </div>
+    </section>
   )
 }
 

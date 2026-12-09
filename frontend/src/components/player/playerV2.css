@@ -189,36 +189,45 @@
   display: none;
 }
 
-/* ---------- Main stage ---------- */
+/* ---------- Main stage: album left, lyrics right ---------- */
 .sgp-main {
   position: relative;
   z-index: 10;
   flex: 1;
   min-height: 0;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 8px 24px 24px;
+  padding: 8px 48px 32px;
   overflow-y: auto;
   overflow-x: hidden;
 }
 
+.sgp-layout {
+  width: 100%;
+  max-width: 1180px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(32px, 4vw, 64px);
+  align-items: center;
+}
+
 .sgp-stage {
   width: 100%;
-  max-width: clamp(360px, 46vw, 460px);
+  max-width: 520px;
+  justify-self: center;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: clamp(16px, 2.4vh, 24px);
-  margin: auto 0;
+  gap: clamp(14px, 2vh, 22px);
+  margin: 0;
 }
 
 /* Album artwork — scales with viewport, capped so the whole player fits */
 .sgp-art {
   position: relative;
-  width: clamp(220px, 34vh, 320px);
-  height: clamp(220px, 34vh, 320px);
+  width: clamp(240px, 32vh, 340px);
+  height: clamp(240px, 32vh, 340px);
   max-width: 78vw;
   aspect-ratio: 1 / 1;
   border-radius: 16px;
@@ -509,8 +518,8 @@
   width: 100%;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 6px;
+  justify-content: center;
+  gap: 36px;
   flex-wrap: nowrap;
 }
 
@@ -557,6 +566,119 @@
 
 .sgp-action--icon .material-symbols-outlined {
   font-size: 18px;
+}
+
+/* ---------- Full-screen lyrics panel (right column) ---------- */
+.sgp-lyrics-card {
+  width: 100%;
+  max-width: 560px;
+  height: min(68vh, 600px);
+  justify-self: center;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 24px 26px;
+  border-radius: 20px;
+  background: var(--sgp-accent);
+  color: #fff;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+
+.sgp-lyrics-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.sgp-lyrics-title {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.sgp-lyrics-live {
+  background: #fff;
+  color: var(--sgp-accent);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 2px 9px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.sgp-lyrics-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-right: 8px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.55) transparent;
+}
+
+.sgp-lyrics-body::-webkit-scrollbar {
+  width: 7px;
+}
+
+.sgp-lyrics-body::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.55);
+  border-radius: 999px;
+}
+
+.sgp-lyrics-line {
+  margin: 0;
+  font-family: 'Outfit', var(--sgp-font);
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.62);
+  transition: color 120ms ease-out, font-weight 120ms ease-out;
+  overflow-wrap: anywhere;
+}
+
+.sgp-lyrics-line--seek {
+  appearance: none;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sgp-lyrics-line--seek:hover,
+.sgp-lyrics-line--seek:focus-visible {
+  color: rgba(255, 255, 255, 0.96);
+  outline: none;
+}
+
+.sgp-lyrics-body.is-static .sgp-lyrics-line {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.sgp-lyrics-line.is-active {
+  color: #fff;
+  font-weight: 700;
+}
+
+.sgp-lyrics-hint {
+  margin: 0;
+  font-family: 'Outfit', var(--sgp-font);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.9);
 }
 
 /* Volume control — compact, clearly visible white slider */
@@ -833,6 +955,61 @@
   color: var(--sgp-text-primary);
   font-size: 13px;
   animation: sgpSheet 200ms var(--sgp-ease-in) both;
+}
+
+/* ---------- Narrow desktop / short windows ---------- */
+@media (max-width: 1180px) {
+  .sgp-header {
+    padding: 20px 28px;
+  }
+
+  .sgp-main {
+    padding: 8px 32px 24px;
+  }
+
+  .sgp-layout {
+    gap: 32px;
+  }
+
+  .sgp-stage {
+    max-width: 460px;
+  }
+
+  .sgp-art {
+    width: clamp(220px, 30vh, 300px);
+    height: clamp(220px, 30vh, 300px);
+  }
+
+  .sgp-meta__title {
+    font-size: 22px;
+  }
+
+  .sgp-lyrics-card {
+    padding: 20px 22px;
+  }
+
+  .sgp-lyrics-line {
+    font-size: 16px;
+  }
+}
+
+@media (max-height: 780px) {
+  .sgp-layout {
+    gap: 28px;
+  }
+
+  .sgp-art {
+    width: clamp(200px, 27vh, 260px);
+    height: clamp(200px, 27vh, 260px);
+  }
+
+  .sgp-lyrics-card {
+    height: 64vh;
+  }
+
+  .sgp-stage {
+    gap: 12px;
+  }
 }
 
 /* ---------- Mobile ---------- */
