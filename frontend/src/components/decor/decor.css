@@ -1,0 +1,35 @@
+/* ==========================================================================
+   SARGAM decorative doodle layer
+   --------------------------------------------------------------------------
+   Purely decorative. Sits behind every interface element, never intercepts
+   pointer events, and never alters the background colour (#090909).
+   ========================================================================== */
+
+.sgd-doodles {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.sgd-doodle {
+  position: absolute;
+  display: block;
+  will-change: auto;
+}
+
+/* Desktop composition is too busy for small screens; mobile gets its own. */
+@media (max-width: 1023px) {
+  .sgd-doodles--desktop {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .sgd-doodles--mobile {
+    display: none;
+  }
+}

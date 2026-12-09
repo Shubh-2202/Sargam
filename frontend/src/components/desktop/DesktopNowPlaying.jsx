@@ -2,14 +2,24 @@ import { useNavigate } from 'react-router-dom'
 import { usePlayerStore } from '../../store/playerStore'
 import { useLibraryStore } from '../../store/libraryStore'
 import { useUiStore } from '../../store/uiStore'
+import { secondsToTime } from '../../lib/format'
 import Artwork from '../ui/Artwork'
 import './desktop.css'
 
 /**
- * Right Now Playing panel — fixed, never scrolls with the centre column.
+ * Right Now Playing panel.
  *
- * Reflects the real current track from the global player store. Empty state
- * when nothing is playing. The queue preview lists real upcoming tracks.
+ * Layout contract (critical):
+ *   .sgd__right            -> height 100%, flex column, overflow hidden
+ *   .sgd-right__head       -> flex-shrink 0 (fixed header, always visible)
+ *   .sgd-right__body       -> flex 1, min-height 0, overflow-y auto
+ *   .sgd-right__footer     -> flex-shrink 0 (pinned above the player)
+ *
+ * The panel itself never scrolls with the centre column; only its inner body
+ * scrolls, so the header and the player boundary stay put.
+ *
+ * Reflects the real current track from the global player store. Every control
+ * drives the single shared player — this file owns no audio state.
  */
 export default function DesktopNowPlaying() {
   const navigate = useNavigate()
@@ -17,6 +27,8 @@ export default function DesktopNowPlaying() {
   const queue = usePlayerStore((s) => s.queue)
   const index = usePlayerStore((s) => s.index)
   const playQueue = usePlayerStore((s) => s.playQueue)
+  const currentTime = usePlayerStore((s) => s.currentTime)
+  const duration = usePlayerStore((s) => s.duration)
 
   // Subscribe to the array so the heart updates when a like is toggled.
   const likedSongs = useLibraryStore((s) => s.likedSongs)
@@ -24,9 +36,11 @@ export default function DesktopNowPlaying() {
 
   const collapsed = useUiStore((s) => s.rightPanelCollapsed)
   const toggleRightPanel = useUiStore((s) => s.toggleRightPanel)
+  const openNowPlaying = useUiStore((s) => s.openNowPlaying)
 
   const isLiked = current ? likedSongs.some((t) => t.id === current.id) : false
-  const upNext = index >= 0 ? queue.slice(index + 1, index + 5) : []
+  const upNext = index >= 0 ? queue.slice(index + 1) : []
+  const pct = duration > 0 ? Math.min(100, Math.max(0, (currentTime / duration) * 100)) : 0
 
   if (collapsed) {
     return (
@@ -47,20 +61,22 @@ export default function DesktopNowPlaying() {
 
   return (
     <aside className="sgd__panel sgd__right" aria-label="Now playing">
-      <div className="sgd-right__inner">
-        <div className="sgd-right__head">
-          <h2 className="sgd-right__title">Now Playing</h2>
-          <button
-            type="button"
-            className="sgd-iconbtn"
-            onClick={toggleRightPanel}
-            aria-label="Collapse now playing panel"
-            title="Collapse panel"
-          >
-            <span className="material-symbols-outlined">chevron_right</span>
-          </button>
-        </div>
+      {/* A. Fixed header — always visible */}
+      <div className="sgd-right__head">
+        <h2 className="sgd-right__title">Now Playing</h2>
+        <button
+          type="button"
+          className="sgd-iconbtn"
+          onClick={toggleRightPanel}
+          aria-label="Collapse now playing panel"
+          title="Collapse panel"
+        >
+          <span className="material-symbols-outlined">chevron_right</span>
+        </button>
+      </div>
 
+      {/* B. Independently scrollable inner content */}
+      <div className="sgd-right__body">
         {!current ? (
           <div className="sgd-np__empty">
             <span className="material-symbols-outlined" aria-hidden="true">album</span>
@@ -71,7 +87,7 @@ export default function DesktopNowPlaying() {
             <button
               type="button"
               className="sgd-np__art"
-              onClick={() => useUiStore.getState().openNowPlaying()}
+              onClick={openNowPlaying}
               aria-label="Open full player"
             >
               <Artwork
@@ -100,6 +116,22 @@ export default function DesktopNowPlaying() {
               </button>
             </div>
 
+            {/* Live progress of the real playback */}
+            <div className="sgd-np__progress" aria-hidden="true">
+              <span className="sgd-np__bar">
+                <span style={{ width: `${pct}%` }} />
+              </span>
+              <div className="sgd-np__times">
+                <span>{secondsToTime(Math.floor(currentTime || 0))}</span>
+                <span>{secondsToTime(Math.floor(duration || 0))}</span>
+              </div>
+            </div>
+
+            <div className="sgd-np__card">
+              <p className="sgd-np__label">Artist</p>
+              <p className="sgd-np__value">{current.artist}</p>
+            </div>
+
             {current.album && (
               <div className="sgd-np__card">
                 <p className="sgd-np__label">Album</p>
@@ -107,57 +139,68 @@ export default function DesktopNowPlaying() {
               </div>
             )}
 
-            <div className="sgd-np__card">
-              <p className="sgd-np__label">Artist</p>
-              <p className="sgd-np__value">{current.artist}</p>
-            </div>
+            {/* Lyrics — no lyrics integration exists yet, so this states that
+                plainly rather than showing fabricated text. */}
+            <section className="sgd-np__block" aria-label="Lyrics">
+              <p className="sgd-np__label" style={{ marginBottom: 8 }}>Lyrics</p>
+              <p className="sgd-np__hint">Lyrics aren&rsquo;t available for this track yet.</p>
+            </section>
 
-            <div style={{ flexShrink: 0 }}>
-              <p className="sgd-np__label" style={{ marginBottom: 8 }}>Next in queue</p>
-            </div>
-
-            <div className="sgd-np__queue">
+            {/* Next in queue — real upcoming tracks */}
+            <section className="sgd-np__block" aria-label="Next in queue">
+              <p className="sgd-np__label" style={{ marginBottom: 8 }}>
+                Next in queue {upNext.length > 0 && `· ${upNext.length}`}
+              </p>
               {upNext.length === 0 ? (
-                <p className="sgd-lib__empty" style={{ padding: 0 }}>Nothing queued after this track.</p>
+                <p className="sgd-np__hint">Nothing queued after this track.</p>
               ) : (
-                upNext.map((track, i) => (
-                  <button
-                    key={`${track.id}-${i}`}
-                    type="button"
-                    className="sgd-np__queue-row"
-                    onClick={() => playQueue(queue, index + 1 + i)}
-                    aria-label={`Play ${track.title}`}
-                  >
-                    <span className="sgd-np__queue-art">
-                      <Artwork
-                        src={track.artwork}
-                        mirrors={track.mirrors}
-                        alt=""
-                        className="w-full h-full"
-                        rounded="rounded-none"
-                      />
-                    </span>
-                    <span className="sgd-np__queue-body">
-                      <p className="sgd-np__queue-title">{track.title}</p>
-                      <p className="sgd-np__queue-sub">{track.artist}</p>
-                    </span>
-                  </button>
-                ))
+                <div className="sgd-np__queue">
+                  {upNext.map((track, i) => (
+                    <button
+                      key={`${track.id}-${i}`}
+                      type="button"
+                      className="sgd-np__queue-row"
+                      onClick={() => playQueue(queue, index + 1 + i)}
+                      aria-label={`Play ${track.title}`}
+                    >
+                      <span className="sgd-np__queue-art">
+                        <Artwork
+                          src={track.artwork}
+                          mirrors={track.mirrors}
+                          alt=""
+                          className="w-full h-full"
+                          rounded="rounded-none"
+                        />
+                      </span>
+                      <span className="sgd-np__queue-body">
+                        <p className="sgd-np__queue-title">{track.title}</p>
+                        <p className="sgd-np__queue-sub">{track.artist}</p>
+                      </span>
+                      {track.duration ? (
+                        <span className="sgd-np__queue-time">{secondsToTime(track.duration)}</span>
+                      ) : null}
+                    </button>
+                  ))}
+                </div>
               )}
-            </div>
-
-            <button
-              type="button"
-              className="sgd-btn sgd-btn--secondary"
-              style={{ flexShrink: 0 }}
-              onClick={() => navigate('/explore')}
-            >
-              <span className="material-symbols-outlined">explore</span>
-              Explore more
-            </button>
+            </section>
           </>
         )}
       </div>
+
+      {/* C. Pinned footer — stops above the bottom player */}
+      {current && (
+        <div className="sgd-right__footer">
+          <button
+            type="button"
+            className="sgd-btn sgd-btn--secondary"
+            onClick={() => navigate('/explore')}
+          >
+            <span className="material-symbols-outlined">explore</span>
+            Explore more
+          </button>
+        </div>
+      )}
     </aside>
   )
 }

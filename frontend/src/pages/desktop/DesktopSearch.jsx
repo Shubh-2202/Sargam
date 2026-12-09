@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { endpoints } from '../../lib/api'
+import { DISCOVERY_CATEGORIES } from '../../lib/categories'
 import { useUiStore } from '../../store/uiStore'
 import { useLibraryStore } from '../../store/libraryStore'
 import { usePlayerStore } from '../../store/playerStore'
@@ -11,13 +12,6 @@ import {
   CardSkeletonGrid,
   DesktopEmpty,
 } from '../../components/desktop/DesktopUI'
-
-const CATEGORIES = [
-  { name: 'Bollywood', query: 'bollywood new song 2024', image: '/images/cat-bollywood.jpg' },
-  { name: 'Punjabi', query: 'punjabi song 2024', image: '/images/cat-punjabi.jpg' },
-  { name: 'Hindi Lo-Fi', query: 'hindi lofi song', image: '/images/cat-lofi.jpg' },
-  { name: 'Romantic', query: 'hindi romantic song', image: '/images/cat-romantic.jpg' },
-]
 
 const TRENDING_TERMS = [
   'Arijit Singh',
@@ -209,15 +203,15 @@ export default function DesktopSearch() {
           <section className="sgd-section">
             <SectionHead title="Browse all" />
             <div className="sgd-cats">
-              {CATEGORIES.map((c) => (
+              {DISCOVERY_CATEGORIES.map((c, i) => (
                 <button
-                  key={c.name}
+                  key={c.id}
                   type="button"
                   className="sgd-cat"
+                  style={{ background: `var(--d-cat-${(i % 6) + 1})` }}
                   onClick={() => navigate(`/search?q=${encodeURIComponent(c.query)}`)}
                 >
-                  {c.name}
-                  <img src={c.image} alt="" loading="lazy" decoding="async" />
+                  {c.title}
                 </button>
               ))}
             </div>

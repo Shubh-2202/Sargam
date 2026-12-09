@@ -23,9 +23,9 @@
   --sgm-outline-strong: #474646;
   --sgm-danger: #ff5449;
 
-  --sgm-display: 'Sofia Sans Semi Condensed', sans-serif;
-  --sgm-body: 'Plus Jakarta Sans', sans-serif;
-  --sgm-mono: 'Spline Sans Mono', monospace;
+  --sgm-display: 'Geist', 'Inter', sans-serif;
+  --sgm-body: 'Geist', 'Inter', sans-serif;
+  --sgm-mono: 'Geist Mono', 'JetBrains Mono', monospace;
 
   --sgm-page-margin: 16px;
   --sgm-section: 28px;
@@ -53,7 +53,9 @@
   /* 64px mini-player + 64px nav + breathing room + iOS home indicator */
   padding-bottom: calc(148px + env(safe-area-inset-bottom, 0px));
   min-height: 100dvh;
-  background: var(--sgm-bg);
+  /* Transparent so the decorative doodle layer behind it stays visible. The
+     body already paints the pure #090909 ground. */
+  background: transparent;
   overflow-x: hidden;
 }
 
@@ -1273,6 +1275,22 @@
   border-radius: 4px;
   object-fit: cover;
   transform: rotate(12deg) translateY(8px);
+}
+
+/* Artwork fallback placeholder occupies the same slot as the cover image. */
+.sgm-browse__art {
+  position: absolute;
+  right: 4px;
+  bottom: 0;
+  width: 56px;
+  height: 56px;
+  border-radius: 4px;
+  transform: rotate(12deg) translateY(8px);
+  background: var(--sgm-high);
+  color: var(--sgm-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .sgm-browse__name {

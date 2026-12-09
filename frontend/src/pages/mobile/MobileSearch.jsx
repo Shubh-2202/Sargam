@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { endpoints } from '../../lib/api'
+import { DISCOVERY_CATEGORIES } from '../../lib/categories'
 import { secondsToTime } from '../../lib/format'
 import { useUiStore } from '../../store/uiStore'
 import { useLibraryStore } from '../../store/libraryStore'
@@ -8,12 +9,6 @@ import { usePlayerStore } from '../../store/playerStore'
 import { MobilePage, SectionHead, TrackRowMobile, RowSkeleton } from '../../components/mobile/MobileUI'
 
 const TRENDING_TERMS = ['Arijit Singh', 'Bollywood new song', 'Punjabi song', 'Hindi romantic', 'Shreya Ghoshal', 'Hindi lofi']
-const CATEGORIES = [
-  { name: 'Bollywood', query: 'bollywood new song 2024', image: '/images/cat-bollywood.jpg' },
-  { name: 'Punjabi', query: 'punjabi song 2024', image: '/images/cat-punjabi.jpg' },
-  { name: 'Hindi Lo-Fi', query: 'hindi lofi song', image: '/images/cat-lofi.jpg' },
-  { name: 'Romantic', query: 'hindi romantic song', image: '/images/cat-romantic.jpg' },
-]
 
 /** Stitch mobile Search — real provider search with debounce + stale guard. */
 export default function MobileSearch() {
@@ -243,16 +238,15 @@ export default function MobileSearch() {
 
           <section className="sgm-section">
             <SectionHead title="Browse categories" />
-            <div className="sgm-browse">
-              {CATEGORIES.map((c) => (
+            <div className="sgm-pills">
+              {DISCOVERY_CATEGORIES.map((c) => (
                 <button
-                  key={c.name}
+                  key={c.id}
                   type="button"
-                  className="sgm-browse__tile"
+                  className="sgm-pill"
                   onClick={() => navigate(`/search?q=${encodeURIComponent(c.query)}`)}
                 >
-                  <span className="sgm-browse__name">{c.name}</span>
-                  <img src={c.image} alt="" loading="lazy" decoding="async" />
+                  {c.title}
                 </button>
               ))}
             </div>

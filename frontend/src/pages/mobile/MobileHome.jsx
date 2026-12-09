@@ -3,9 +3,11 @@ import { Link, useNavigate } from 'react-router-dom'
 import { endpoints } from '../../lib/api'
 import { greeting } from '../../lib/format'
 import { useTrendingFeed } from '../../lib/trendingFeed'
+import { DISCOVERY_CATEGORIES, fetchCategoryRows } from '../../lib/categories'
 import { useAuthStore } from '../../store/authStore'
 import { useLibraryStore } from '../../store/libraryStore'
 import { usePlayerStore } from '../../store/playerStore'
+import Artwork from '../../components/ui/Artwork'
 import { MobilePage, SectionHead, MediaCarouselCard, ShortcutTile, RowSkeleton } from '../../components/mobile/MobileUI'
 
 /**
@@ -14,13 +16,6 @@ import { MobilePage, SectionHead, MediaCarouselCard, ShortcutTile, RowSkeleton }
  * Every section is built from real data — the same trending feed, library and
  * category queries the desktop Home uses. Nothing is hardcoded.
  */
-const CATEGORY_ROWS = [
-  { title: 'Bollywood Hits', query: 'bollywood hits 2024', image: '/images/cat-bollywood.jpg' },
-  { title: 'Punjabi Party', query: 'punjabi songs 2024', image: '/images/cat-punjabi.jpg' },
-  { title: 'Hindi Romantic', query: 'hindi romantic songs', image: '/images/cat-romantic.jpg' },
-  { title: 'Hindi Lo-Fi', query: 'hindi lofi songs', image: '/images/cat-lofi.jpg' },
-]
-
 export default function MobileHome() {
   const navigate = useNavigate()
   const user = useAuthStore((s) => s.user)
@@ -33,14 +28,13 @@ export default function MobileHome() {
 
   useEffect(() => {
     let alive = true
-    CATEGORY_ROWS.forEach((row) => {
-      endpoints
-        .search(row.query, 'tracks')
-        .then(({ data }) => {
-          if (alive) setRows((prev) => ({ ...prev, [row.title]: data.tracks || [] }))
-        })
-        .catch(() => {})
-    })
+    fetchCategoryRows(
+      (query) => endpoints.search(query, 'tracks'),
+      (category, tracks) => {
+        if (!alive || !tracks.length) return
+        setRows((prev) => ({ ...prev, [category.id]: tracks }))
+      }
+    )
     return () => {
       alive = false
     }
@@ -65,6 +59,8 @@ export default function MobileHome() {
     if (!track) return
     playQueue(tracks && tracks.length ? tracks : [track], index ?? 0)
   }
+
+  const filledCategories = DISCOVERY_CATEGORIES.filter((c) => (rows[c.id] || []).length > 0)
 
   return (
     <MobilePage>
@@ -146,40 +142,54 @@ export default function MobileHome() {
         )}
       </section>
 
-      {/* Browse categories — real search routes */}
+      {/* Browse categories — official artwork from each category's tracks.
+          Uses Artwork so a missing cover falls back cleanly instead of
+          rendering a broken image. */}
       <section className="sgm-section">
         <SectionHead
-          title="Browse Hindi"
+          title="Browse all"
           action={<button type="button" className="sgm-section__cta" onClick={() => navigate('/search')}>See all</button>}
         />
         <div className="sgm-browse">
-          {CATEGORY_ROWS.map((row) => (
-            <button
-              key={row.title}
-              type="button"
-              className="sgm-browse__tile"
-              onClick={() => navigate(`/search?q=${encodeURIComponent(row.query)}`)}
-            >
-              <span className="sgm-browse__name">{row.title}</span>
-              <img src={row.image} alt="" loading="lazy" decoding="async" />
-            </button>
-          ))}
+          {filledCategories.slice(0, 6).map((category) => {
+            const first = rows[category.id]?.[0]
+            return (
+              <button
+                key={category.id}
+                type="button"
+                className="sgm-browse__tile"
+                onClick={() => navigate(`/search?q=${encodeURIComponent(category.query)}`)}
+              >
+                <span className="sgm-browse__name">{category.title}</span>
+                {first ? (
+                  <Artwork
+                    src={first.artwork}
+                    mirrors={first.mirrors}
+                    alt=""
+                    className="sgm-browse__art"
+                    rounded="rounded-none"
+                    icon="music_note"
+                  />
+                ) : null}
+              </button>
+            )
+          })}
         </div>
       </section>
 
-      {/* Category rows — real provider results per category */}
-      {CATEGORY_ROWS.map((row) => {
-        const list = rows[row.title] || []
-        if (!list.length) return null
+      {/* Category rows — real provider results per category. Rendered rows are
+          capped so a single Home visit stays light. */}
+      {filledCategories.slice(0, 4).map((category) => {
+        const list = rows[category.id] || []
         return (
-          <section key={row.title} className="sgm-section">
+          <section key={category.id} className="sgm-section">
             <SectionHead
-              title={row.title}
+              title={category.title}
               action={
                 <button
                   type="button"
                   className="sgm-section__cta"
-                  onClick={() => navigate(`/search?q=${encodeURIComponent(row.query)}`)}
+                  onClick={() => navigate(`/search?q=${encodeURIComponent(category.query)}`)}
                 >
                   Show all
                 </button>
@@ -188,7 +198,7 @@ export default function MobileHome() {
             <div className="sgm-carousel">
               {list.slice(0, 10).map((track, i) => (
                 <MediaCarouselCard
-                  key={`${row.title}-${track.id}`}
+                  key={`${category.id}-${track.id}`}
                   title={track.title}
                   subtitle={track.artist}
                   artwork={track.artwork}

@@ -69,7 +69,7 @@ export default function Settings() {
   if (!user) return null
 
   return (
-    <div className="p-gutter-lg max-w-4xl flex flex-col gap-section">
+    <div className="sgd-settings">
       <div className="flex flex-wrap items-center justify-between gap-gutter-md">
         <div>
           <h1 className="font-headline text-display-lg-mobile md:text-display-lg text-on-surface">Settings</h1>

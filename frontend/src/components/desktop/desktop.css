@@ -17,20 +17,34 @@
    ========================================================================== */
 
 .sgd {
+  /* Design tokens — aligned with the SARGAM Red & White Doodle System */
   --d-bg: #090909;
   --d-panel: #141414;
-  --d-card: #1b1b1b;
-  --d-card-hover: #242424;
-  --d-high: #2e2e2e;
+  --d-card: #1c1b1b;
+  --d-card-hover: #262525;
+  --d-high: #262525;
   --d-primary: #e50914;
   --d-primary-hover: #ff3030;
   --d-text: #ffffff;
-  --d-muted: #a7a7a7;
-  --d-line: #282828;
+  --d-muted: #adabaa;
+  --d-line: #313030;
 
-  --d-display: 'Outfit', 'Sofia Sans Condensed', sans-serif;
-  --d-body: 'Ubuntu', 'Afacad Flux', sans-serif;
-  --d-mono: 'Spline Sans Mono', monospace;
+  /* Surfaces are translucent so the hand-drawn doodle layer reads through
+     them while text and artwork keep full contrast. The page background
+     itself stays pure #090909 — no red washes, gradients or glow. */
+  --d-panel-translucent: rgba(20, 20, 20, 0.82);
+
+  --d-display: 'Geist', 'Inter', sans-serif;
+  --d-body: 'Geist', 'Inter', sans-serif;
+  --d-mono: 'Geist Mono', 'JetBrains Mono', monospace;
+
+  /* Flat neutral category-tile tones — no red washes or gradients. */
+  --d-cat-1: #1c1b1b;
+  --d-cat-2: #232222;
+  --d-cat-3: #191919;
+  --d-cat-4: #262525;
+  --d-cat-5: #1f1e1e;
+  --d-cat-6: #2b2a2a;
 
   height: 100dvh;
   max-height: 100dvh;
@@ -51,10 +65,13 @@
   display: flex;
   gap: 8px;
   padding: 8px 8px 0;
+  position: relative;
+  z-index: 10;
 }
 
 .sgd__panel {
-  background: var(--d-panel);
+  background: var(--d-panel-translucent);
+  border: 1px solid rgba(49, 48, 48, 0.7);
   border-radius: 8px;
   height: 100%;
   display: flex;
@@ -1190,6 +1207,7 @@
 
 /* ---------------------------------------------------------------- right */
 
+/* Collapsed rail reuses the plain inner column. */
 .sgd-right__inner {
   display: flex;
   flex-direction: column;
@@ -1200,12 +1218,60 @@
   overflow: hidden;
 }
 
+/* Right sidebar: flex column, fixed height, never scrolls as a whole. */
+.sgd__right {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* A. Fixed header — always visible. */
 .sgd-right__head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   flex-shrink: 0;
+  padding: 16px 16px 12px;
+  border-bottom: 1px solid var(--d-line);
+}
+
+/* B. Independently scrollable inner content. */
+.sgd-right__body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+}
+
+.sgd-right__body::-webkit-scrollbar {
+  width: 8px;
+}
+
+.sgd-right__body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sgd-right__body::-webkit-scrollbar-thumb {
+  background: #3a3a3a;
+  border-radius: 999px;
+}
+
+/* C. Pinned footer — sits above the bottom player boundary. */
+.sgd-right__footer {
+  flex-shrink: 0;
+  padding: 12px 16px 16px;
+  border-top: 1px solid var(--d-line);
+}
+
+.sgd-right__footer .sgd-btn {
+  width: 100%;
 }
 
 .sgd-right__title {
@@ -1360,6 +1426,58 @@
   text-overflow: ellipsis;
 }
 
+.sgd-np__queue-time {
+  font-family: var(--d-mono);
+  font-size: 11px;
+  color: var(--d-muted);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+/* Right-panel contextual blocks (Lyrics, Next in queue) never flex-clip. */
+.sgd-np__block {
+  flex-shrink: 0;
+  min-width: 0;
+}
+
+.sgd-np__hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--d-muted);
+}
+
+.sgd-np__progress {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sgd-np__bar {
+  height: 4px;
+  border-radius: 999px;
+  background: #3a3a3a;
+  overflow: hidden;
+  display: block;
+}
+
+.sgd-np__bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--d-primary);
+}
+
+.sgd-np__times {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--d-mono);
+  font-size: 10px;
+  color: var(--d-muted);
+  font-variant-numeric: tabular-nums;
+}
+
 .sgd-np__empty {
   flex: 1;
   display: flex;
@@ -1388,13 +1506,15 @@
 .sgd-player {
   height: 88px;
   flex-shrink: 0;
-  background: var(--d-bg);
+  background: rgba(9, 9, 9, 0.94);
   border-top: 1px solid var(--d-line);
   display: grid;
   grid-template-columns: minmax(180px, 1fr) minmax(320px, 2fr) minmax(180px, 1fr);
   align-items: center;
   gap: 16px;
   padding: 0 24px;
+  position: relative;
+  z-index: 20;
 }
 
 .sgd-player__left {
@@ -1641,6 +1761,19 @@
   50% {
     opacity: 0.55;
   }
+}
+
+/* ------------------------------------------------------------ settings */
+
+/* Settings is the one page still built on Tailwind utilities. Constrain it to
+   the centre column's width and keep its surface transparent so the doodle
+   layer behind the shell stays visible. On mobile the desktop scope does not
+   apply, so the page keeps its original plain layout. */
+.sgd-content .sgd-settings {
+  max-width: 896px;
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
 }
 
 /* ------------------------------------------------------------ responsive */

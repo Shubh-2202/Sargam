@@ -1,4 +1,4 @@
-import { Outlet } from 'react-router-dom'
+import { Outlet, useLocation } from 'react-router-dom'
 import MobileNav from './MobileNav'
 import MobileMiniPlayer from './MobileMiniPlayer'
 import QueuePanel from '../player/QueuePanel'
@@ -6,8 +6,19 @@ import NowPlayingFull from '../player/NowPlayingFull'
 import MobileNowPlaying from '../../pages/mobile/MobileNowPlaying'
 import MobileQueue from '../../pages/mobile/MobileQueue'
 import DesktopShell from '../desktop/DesktopShell'
+import Doodles from '../decor/Doodles'
 import { useUiStore } from '../../store/uiStore'
 import { useIsMobile } from '../../lib/useMediaQuery'
+
+function doodleVariant(pathname) {
+  if (pathname.startsWith('/search')) return 'search'
+  if (pathname.startsWith('/library') || pathname.startsWith('/liked')) return 'library'
+  if (pathname.startsWith('/playlist') || pathname.startsWith('/album')) return 'detail'
+  if (pathname.startsWith('/artist')) return 'detail'
+  if (pathname.startsWith('/profile') || pathname.startsWith('/settings')) return 'profile'
+  if (pathname.startsWith('/queue')) return 'queue'
+  return 'home'
+}
 
 /**
  * Application shell switch.
@@ -20,6 +31,7 @@ import { useIsMobile } from '../../lib/useMediaQuery'
  */
 export default function AppShell() {
   const isMobile = useIsMobile()
+  const location = useLocation()
 
   const nowPlayingOpen = useUiStore((s) => s.nowPlayingOpen)
   const queueOpen = useUiStore((s) => s.queueOpen)
@@ -27,8 +39,17 @@ export default function AppShell() {
   // ---- Mobile + tablet (unchanged) -----------------------------------------
   if (isMobile) {
     return (
-      <div className="min-h-screen bg-surface">
-        <div style={{ paddingBottom: nowPlayingOpen || queueOpen ? 0 : undefined }}>
+      <div className="min-h-screen bg-surface" style={{ position: 'relative', zIndex: 0 }}>
+        {/* Decorative doodles behind the mobile content, never interactive. */}
+        <Doodles variant={doodleVariant(location.pathname)} kind="mobile" />
+
+        <div
+          style={{
+            position: 'relative',
+            zIndex: 10,
+            paddingBottom: nowPlayingOpen || queueOpen ? 0 : undefined,
+          }}
+        >
           <Outlet />
         </div>
 

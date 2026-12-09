@@ -1,14 +1,27 @@
 import { useEffect, useState } from 'react'
-import { Outlet } from 'react-router-dom'
+import { Outlet, useLocation } from 'react-router-dom'
 import DesktopSidebar from './DesktopSidebar'
 import DesktopTopBar from './DesktopTopBar'
 import DesktopNowPlaying from './DesktopNowPlaying'
 import DesktopPlayerBar from './DesktopPlayerBar'
 import DesktopCreatePlaylist from './DesktopCreatePlaylist'
+import Doodles from '../decor/Doodles'
 import { endpoints } from '../../lib/api'
 import { useAuthStore } from '../../store/authStore'
 import { useLibraryStore } from '../../store/libraryStore'
 import './desktop.css'
+
+/** Map the active route to its doodle composition. */
+function doodleVariant(pathname) {
+  if (pathname.startsWith('/search')) return 'search'
+  if (pathname.startsWith('/library') || pathname.startsWith('/liked')) return 'library'
+  if (pathname.startsWith('/playlist') || pathname.startsWith('/album')) return 'detail'
+  if (pathname.startsWith('/artist')) return 'detail'
+  if (pathname.startsWith('/profile') || pathname.startsWith('/settings')) return 'profile'
+  if (pathname.startsWith('/queue')) return 'queue'
+  if (pathname.startsWith('/explore') || pathname.startsWith('/trending')) return 'home'
+  return 'home'
+}
 
 /**
  * Desktop application shell (1024px and above).
@@ -16,8 +29,10 @@ import './desktop.css'
  * Layout contract:
  *   .sgd                -> 100dvh, overflow hidden (no body scroll)
  *   .sgd__workspace     -> flex row, min-height: 0
- *   .sgd__left/right    -> fixed height, overflow hidden
- *   .sgd__center-scroll -> the ONLY vertical scroll container
+ *   .sgd__left          -> fixed height, overflow hidden (never scrolls)
+ *   .sgd__center-scroll -> the ONLY full-column vertical scroll container
+ *   .sgd__right         -> fixed height, overflow hidden; its inner body
+ *                          (`.sgd-right__body`) scrolls independently
  *   .sgd-player         -> flex child, always visible at the bottom
  *
  * Because the workspace is a flex child with `min-height: 0`, the centre
@@ -28,6 +43,7 @@ export default function DesktopShell() {
   const loadLibrary = useLibraryStore((s) => s.load)
   const [playlists, setPlaylists] = useState([])
   const [creating, setCreating] = useState(false)
+  const location = useLocation()
 
   useEffect(() => {
     if (user) loadLibrary()
@@ -51,6 +67,9 @@ export default function DesktopShell() {
 
   return (
     <div className="sgd">
+      {/* Decorative, non-interactive hand-drawn doodles behind the UI. */}
+      <Doodles variant={doodleVariant(location.pathname)} kind="desktop" />
+
       <div className="sgd__workspace">
         <DesktopSidebar playlists={playlists} onCreatePlaylist={() => setCreating(true)} />
 

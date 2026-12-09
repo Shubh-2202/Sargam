@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { endpoints } from '../../lib/api'
 import { greeting } from '../../lib/format'
 import { useTrendingFeed } from '../../lib/trendingFeed'
+import { DISCOVERY_CATEGORIES, fetchCategoryRows } from '../../lib/categories'
 import { useAuthStore } from '../../store/authStore'
 import { useLibraryStore } from '../../store/libraryStore'
 import { usePlayerStore } from '../../store/playerStore'
@@ -13,13 +14,6 @@ import {
   CardSkeletonGrid,
   DesktopEmpty,
 } from '../../components/desktop/DesktopUI'
-
-const CATEGORY_ROWS = [
-  { title: 'Bollywood Hits', query: 'bollywood hits 2024' },
-  { title: 'Punjabi Party', query: 'punjabi songs 2024' },
-  { title: 'Hindi Romantic', query: 'hindi romantic songs' },
-  { title: 'Hindi Lo-Fi', query: 'hindi lofi songs' },
-]
 
 export default function DesktopHome() {
   const navigate = useNavigate()
@@ -35,14 +29,15 @@ export default function DesktopHome() {
 
   useEffect(() => {
     let alive = true
-    CATEGORY_ROWS.forEach((row) => {
-      endpoints
-        .search(row.query, 'tracks')
-        .then(({ data }) => {
-          if (alive) setRows((prev) => ({ ...prev, [row.title]: data.tracks || [] }))
-        })
-        .catch(() => {})
-    })
+    // Bounded concurrency so one Home visit does not fan out every category
+    // search at once; rows fill in progressively as each one resolves.
+    fetchCategoryRows(
+      (query) => endpoints.search(query, 'tracks'),
+      (category, tracks) => {
+        if (!alive || !tracks.length) return
+        setRows((prev) => ({ ...prev, [category.id]: tracks }))
+      }
+    )
     return () => {
       alive = false
     }
@@ -92,6 +87,9 @@ export default function DesktopHome() {
     }
     return list
   }, [likedSongs, recentlyPlayed])
+
+  // Categories that actually returned tracks, in design order.
+  const filledCategories = DISCOVERY_CATEGORIES.filter((c) => (rows[c.id] || []).length > 0)
 
   return (
     <>
@@ -231,28 +229,57 @@ export default function DesktopHome() {
         </section>
       )}
 
-      {/* Category rows — real provider results */}
-      {CATEGORY_ROWS.map((row) => {
-        const list = rows[row.title] || []
-        if (!list.length) return null
+      {/* Discovery categories — official artwork from each category's tracks */}
+      {filledCategories.length > 0 && (
+        <section className="sgd-section">
+          <SectionHead
+            title="Browse all"
+            action={
+              <button type="button" className="sgd-section__cta" onClick={() => navigate('/search')}>
+                Search
+              </button>
+            }
+          />
+          <div className="sgd-grid">
+            {filledCategories.map((category) => {
+              const first = rows[category.id]?.[0]
+              return (
+                <MediaTile
+                  key={category.id}
+                  title={category.title}
+                  subtitle={`${rows[category.id].length} songs`}
+                  artwork={first?.artwork}
+                  mirrors={first?.mirrors}
+                  to={`/search?q=${encodeURIComponent(category.query)}`}
+                />
+              )
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* Category rows — real provider results. Rendered rows are capped so a
+          single Home visit stays light; every category is on Search. */}
+      {filledCategories.slice(0, 4).map((category) => {
+        const list = rows[category.id] || []
         return (
-          <section key={row.title} className="sgd-section">
+          <section key={category.id} className="sgd-section">
             <SectionHead
-              title={row.title}
+              title={category.title}
               action={
                 <button
                   type="button"
                   className="sgd-section__cta"
-                  onClick={() => navigate(`/search?q=${encodeURIComponent(row.query)}`)}
+                  onClick={() => navigate(`/search?q=${encodeURIComponent(category.query)}`)}
                 >
                   Show all
                 </button>
               }
             />
             <div className="sgd-grid">
-              {list.slice(0, 10).map((track, i) => (
+              {list.slice(0, 5).map((track, i) => (
                 <MediaTile
-                  key={`${row.title}-${track.id}`}
+                  key={`${category.id}-${track.id}`}
                   title={track.title}
                   subtitle={track.artist}
                   artwork={track.artwork}

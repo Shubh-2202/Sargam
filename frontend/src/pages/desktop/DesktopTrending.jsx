@@ -7,6 +7,12 @@ export default function DesktopTrending() {
   const { tracks, loading, refreshing, error, refresh } = useTrendingFeed()
   const playQueue = usePlayerStore((s) => s.playQueue)
 
+  // MediaTile calls onPlay(track, tracks, index); playQueue takes (tracks, index).
+  const play = (track, list, index) => {
+    if (!track) return
+    playQueue(list && list.length ? list : [track], index ?? 0)
+  }
+
   return (
     <>
       <header style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16 }}>
@@ -59,7 +65,7 @@ export default function DesktopTrending() {
                 track={track}
                 tracks={tracks}
                 index={i}
-                onPlay={playQueue}
+                onPlay={play}
               />
             ))}
           </div>
