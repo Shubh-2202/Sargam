@@ -4,6 +4,9 @@
  */
 const YT_QUALITY = ['maxresdefault', 'sddefault', 'hqdefault']
 
+/** Shared cover used by Liked Songs on Home and its playlist page. */
+export const LIKED_COVER_URL = '/images/liked-cover.svg'
+
 /**
  * Expand an artwork URL into an ordered list of candidate URLs, best quality
  * first, so components can retry downward on 404.

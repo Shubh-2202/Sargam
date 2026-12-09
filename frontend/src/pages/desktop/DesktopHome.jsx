@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { endpoints } from '../../lib/api'
 import { greeting } from '../../lib/format'
+import { LIKED_COVER_URL } from '../../lib/artwork'
 import { useTrendingFeed } from '../../lib/trendingFeed'
 import { useOnRepeatFeed } from '../../lib/onRepeatFeed'
 import { useRotationTick } from '../../lib/useRotationTick'
@@ -79,18 +80,22 @@ export default function DesktopHome() {
       list.push({
         title: 'Liked Songs',
         subtitle: `${likedSongs.length} songs you love`,
-        artwork: likedSongs[0]?.artwork,
-        mirrors: likedSongs[0]?.mirrors,
+        artwork: LIKED_COVER_URL,
+        mirrors: [],
         to: '/liked',
       })
     }
     if (recentlyPlayed.length) {
+      const recentQueue = recentlyPlayed.filter((r) => r.track).map((r) => r.track)
+      const track = recentQueue[0]
       list.push({
         title: 'Recently Played',
         subtitle: 'Jump back in',
-        artwork: recentlyPlayed[0]?.track?.artwork,
-        mirrors: recentlyPlayed[0]?.track?.mirrors,
-        to: '/library',
+        artwork: track.artwork,
+        mirrors: track.mirrors,
+        track,
+        tracks: recentQueue,
+        index: 0,
       })
     }
     return list
@@ -137,7 +142,7 @@ export default function DesktopHome() {
           {greeting()}{user ? `, ${user.name.split(' ')[0]}` : ''}
         </h1>
         <div className="sgd-quick">
-          <QuickTile title="Liked Songs" liked to="/liked" />
+          <QuickTile title="Liked Songs" artwork={LIKED_COVER_URL} to="/liked" />
           {quickItems.map((item, i) => (
             <QuickTile
               key={`${item.title}-${i}`}
@@ -170,6 +175,10 @@ export default function DesktopHome() {
                 artwork={item.artwork}
                 mirrors={item.mirrors}
                 to={item.to}
+                track={item.track}
+                tracks={item.tracks}
+                index={item.index}
+                onPlay={play}
               />
             ))}
             {savedAlbums.slice(0, 4).map((album) => (

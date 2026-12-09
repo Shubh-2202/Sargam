@@ -341,7 +341,10 @@ function MobileLyrics({ track, currentTime }) {
         <span className="sgm-lyrics__title">Lyrics</span>
         {synced.length > 0 && <span className="sgm-lyrics__live">Live</span>}
       </div>
-      <div className="sgm-lyrics__body" ref={bodyRef}>
+      <div
+        className={`sgm-lyrics__body ${synced.length > 0 ? 'is-synced' : 'is-static'}`}
+        ref={bodyRef}
+      >
         {hint ? (
           <p className="sgm-lyrics__hint">{hint}</p>
         ) : (

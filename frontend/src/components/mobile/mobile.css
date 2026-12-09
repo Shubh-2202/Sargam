@@ -892,9 +892,14 @@
   font-weight: 500;
   line-height: 24px;
   letter-spacing: 0;
-  color: rgba(255, 255, 255, 0.88);
+  color: rgba(255, 255, 255, 0.62);
   overflow-wrap: anywhere;
   transition: color 120ms ease-out, font-weight 120ms ease-out;
+}
+
+/* Plain, unsynced lyrics have no active line to contrast against. */
+.sgm-lyrics__body.is-static .sgm-lyrics__line {
+  color: rgba(255, 255, 255, 0.9);
 }
 
 .sgm-lyrics__line.is-active {
@@ -2192,10 +2197,12 @@ input.sgm-eq__slider[type='range']::-moz-range-track {
   flex-shrink: 0;
 }
 
-.sgm-liked__art svg {
+.sgm-liked__art svg,
+.sgm-liked__art img {
   width: 100%;
   height: 100%;
   display: block;
+  object-fit: cover;
 }
 
 .sgm-liked__body {

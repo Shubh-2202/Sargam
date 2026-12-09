@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useLibraryStore } from '../../store/libraryStore'
 import { usePlayerStore } from '../../store/playerStore'
 import { secondsToTime } from '../../lib/format'
+import { LIKED_COVER_URL } from '../../lib/artwork'
 import Artwork from '../../components/ui/Artwork'
 import { MobilePage, RowSkeleton } from '../../components/mobile/MobileUI'
 
@@ -11,32 +12,6 @@ function totalLabel(seconds) {
   const minutes = Math.round(seconds / 60)
   if (minutes < 60) return `${minutes} min`
   return `${Math.floor(minutes / 60)} hr ${minutes % 60} min`
-}
-
-/** Hand-drawn cover for Liked Songs: heart, headphones, vinyl and notes. */
-function LikedArtwork() {
-  return (
-    <svg viewBox="0 0 200 200" role="img" aria-label="Liked Songs artwork">
-      <rect width="200" height="200" fill="#090909" />
-      <g fill="none" stroke="#FFFFFF" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M100 156 C64 130 46 112 48 87 C49 68 67 58 82 69 C89 74 95 82 100 91 C105 81 111 73 119 68 C134 57 153 67 154 87 C156 112 137 130 100 156 Z" />
-        <path d="M78 74 C70 72 63 78 61 85" strokeWidth="2" opacity="0.75" />
-        <path d="M43 140 C41 121 55 108 72 109 C86 110 95 120 96 135" />
-        <rect x="34" y="132" width="12" height="27" rx="6" />
-        <rect x="89" y="132" width="12" height="27" rx="6" />
-        <circle cx="151" cy="150" r="29" />
-        <circle cx="151" cy="150" r="17" strokeWidth="1.8" opacity="0.7" />
-      </g>
-      <g fill="none" stroke="#E50914" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-        <circle cx="151" cy="150" r="6" />
-        <path d="M142 44 L142 22 L166 17 L166 39" />
-        <ellipse cx="137" cy="46" rx="7" ry="5" transform="rotate(-16 137 46)" />
-        <ellipse cx="161" cy="41" rx="7" ry="5" transform="rotate(-16 161 41)" />
-        <path d="M127 66 L136 57 M139 72 L148 68" strokeWidth="2.4" />
-        <path d="M26 52 C27 60 30 63 38 64 C30 65 27 68 26 76 C25 68 22 65 14 64 C22 63 25 60 26 52 Z" strokeWidth="2.2" />
-      </g>
-    </svg>
-  )
 }
 
 /** Mobile Liked Songs — premium playlist composition backed by real data. */
@@ -101,7 +76,7 @@ export default function MobileLikedSongs() {
 
       <section className="sgm-liked__hero">
         <div className="sgm-liked__art">
-          <LikedArtwork />
+          <img src={LIKED_COVER_URL} alt="Liked Songs" />
         </div>
 
         <div className="sgm-liked__body">

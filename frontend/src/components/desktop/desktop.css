@@ -1544,8 +1544,13 @@
   font-size: 13px;
   font-weight: 500;
   line-height: 1.5;
-  color: rgba(255, 255, 255, 0.9);
+  color: rgba(255, 255, 255, 0.62);
   transition: color 120ms ease-out, font-weight 120ms ease-out;
+}
+
+/* Plain, unsynced lyrics have no active line to contrast against. */
+.sgd-np__lyrics.is-static .sgd-np__lyric {
+  color: rgba(255, 255, 255, 0.9);
 }
 
 /* The line being sung right now. */
@@ -1815,8 +1820,8 @@ input.sgd-volume[type='range']::-webkit-slider-thumb {
   height: 14px;
   margin-top: -4px;
   border-radius: 999px;
-  background: #e50914;
-  border: 2px solid #ffffff;
+  background: #ffffff;
+  border: 0;
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
 }
 
@@ -1830,8 +1835,9 @@ input.sgd-volume[type='range']::-moz-range-thumb {
   width: 12px;
   height: 12px;
   border-radius: 999px;
-  background: #e50914;
-  border: 2px solid #ffffff;
+  background: #ffffff;
+  border: 0;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
 }
 
 input.sgd-volume[type='range']:focus-visible {

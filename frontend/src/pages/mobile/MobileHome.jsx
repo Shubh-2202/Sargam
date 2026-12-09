@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { endpoints } from '../../lib/api'
 import { greeting } from '../../lib/format'
+import { LIKED_COVER_URL } from '../../lib/artwork'
 import { useOnRepeatFeed, useRecommendedFeed } from '../../lib/onRepeatFeed'
 import { useRotationTick } from '../../lib/useRotationTick'
 import { DISCOVERY_CATEGORIES, fetchCategoryRows } from '../../lib/categories'
@@ -98,20 +99,23 @@ export default function MobileHome() {
         key: 'liked',
         title: 'Liked Songs',
         subtitle: `${likedSongs.length} songs you love`,
-        artwork: likedSongs[0]?.artwork,
-        mirrors: likedSongs[0]?.mirrors,
+        artwork: LIKED_COVER_URL,
+        mirrors: [],
         to: '/liked',
       })
     }
     if (recentlyPlayed[0]?.track) {
-      const track = recentlyPlayed[0].track
+      const recentQueue = recentlyPlayed.filter((r) => r.track).map((r) => r.track)
+      const track = recentQueue[0]
       cards.push({
         key: 'recent',
         title: 'Recently played',
         subtitle: 'Jump back in',
         artwork: track.artwork,
         mirrors: track.mirrors,
-        to: '/library',
+        track,
+        tracks: recentQueue,
+        index: 0,
       })
     }
     savedAlbums.slice(0, 4).forEach((album) => {
@@ -196,7 +200,12 @@ export default function MobileHome() {
               action={<Link to="/library" className="sgm-section__cta">See all</Link>}
             />
             <div className="sgm-grid2">
-              <ShortcutTile title="Liked Songs" subtitle={`${likedSongs.length} songs`} to="/liked" liked />
+              <ShortcutTile
+                title="Liked Songs"
+                subtitle={`${likedSongs.length} songs`}
+                artwork={LIKED_COVER_URL}
+                to="/liked"
+              />
               {shortcuts.map((item, i) => (
                 <ShortcutTile
                   key={`${item.title}-${i}`}
@@ -226,6 +235,10 @@ export default function MobileHome() {
                     artwork={card.artwork}
                     mirrors={card.mirrors}
                     to={card.to}
+                    track={card.track}
+                    tracks={card.tracks}
+                    index={card.index}
+                    onPlay={play}
                   />
                 ))}
               </div>

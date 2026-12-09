@@ -28,7 +28,7 @@ function LyricsBlock({ track, currentTime }) {
     body = <p className="sgd-np__lyrics-hint">No lyrics available for this track.</p>
   } else if (synced.length > 0) {
     body = (
-      <div className="sgd-np__lyrics">
+      <div className="sgd-np__lyrics is-synced">
         {synced.map((line, i) => (
           <p
             key={`${line.time}-${i}`}
@@ -41,7 +41,7 @@ function LyricsBlock({ track, currentTime }) {
     )
   } else {
     body = (
-      <div className="sgd-np__lyrics">
+      <div className="sgd-np__lyrics is-static">
         {String(lyrics.plainLyrics || '')
           .split('\n')
           .map((line, i) => (

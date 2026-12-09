@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useLibraryStore } from '../../store/libraryStore'
 import { usePlayerStore } from '../../store/playerStore'
+import { LIKED_COVER_URL } from '../../lib/artwork'
 import Artwork from '../../components/ui/Artwork'
 import { SectionHead, TrackListRow, TrackListHead, DesktopEmpty } from '../../components/desktop/DesktopUI'
 
@@ -58,13 +59,11 @@ export default function DesktopLikedSongs() {
             justifyContent: 'center',
           }}
         >
-          <span
-            className="material-symbols-outlined"
-            style={{ fontSize: 72, color: '#fff', fontVariationSettings: "'FILL' 1" }}
-            aria-hidden="true"
-          >
-            favorite
-          </span>
+          <img
+            src={LIKED_COVER_URL}
+            alt="Liked Songs"
+            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+          />
         </div>
         <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
           <p className="sgd-hero__label">Playlist</p>
