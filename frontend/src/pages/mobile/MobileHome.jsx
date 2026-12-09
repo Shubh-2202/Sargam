@@ -2,8 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { endpoints } from '../../lib/api'
 import { greeting } from '../../lib/format'
-import { useTrendingFeed } from '../../lib/trendingFeed'
-import { useOnRepeatFeed } from '../../lib/onRepeatFeed'
+import { useOnRepeatFeed, useRecommendedFeed } from '../../lib/onRepeatFeed'
 import { useRotationTick } from '../../lib/useRotationTick'
 import { DISCOVERY_CATEGORIES, fetchCategoryRows } from '../../lib/categories'
 import { useAuthStore } from '../../store/authStore'
@@ -33,12 +32,15 @@ const CATEGORY_BY_ID = Object.fromEntries(DISCOVERY_CATEGORIES.map((c) => [c.id,
 export default function MobileHome() {
   const navigate = useNavigate()
   const user = useAuthStore((s) => s.user)
-  const { tracks: trending } = useTrendingFeed()
   const {
     tracks: onRepeat,
     loading: onRepeatLoading,
     error: onRepeatError,
   } = useOnRepeatFeed()
+  const {
+    tracks: recommended,
+    loading: recommendedLoading,
+  } = useRecommendedFeed()
   const rotationTick = useRotationTick()
   const [rows, setRows] = useState({})
   const [activeRow, setActiveRow] = useState('all')
@@ -132,11 +134,6 @@ export default function MobileHome() {
     })
     return cards
   }, [likedSongs, recentlyPlayed, savedAlbums, followedArtists])
-
-  const recommended = useMemo(() => {
-    if (trending.length > 8) return trending.slice(8, 20)
-    return trending
-  }, [trending])
 
   const visibleRows =
     activeRow === 'all' ? HOME_ROWS : HOME_ROWS.filter((id) => id === activeRow)
@@ -308,25 +305,29 @@ export default function MobileHome() {
         )
       })}
 
-      {/* Recommended for you */}
-      {activeRow === 'all' && recommended.length > 0 && (
+      {/* Recommended for you — curated aesthetic rotation */}
+      {activeRow === 'all' && (recommendedLoading || recommended.length > 0) && (
         <section className="sgm-section">
           <SectionHead title="Recommended for you" />
-          <div className="sgm-carousel">
-            {recommended.map((track, i) => (
-              <MediaCarouselCard
-                key={`rec-${track.id}`}
-                title={track.title}
-                subtitle={track.artist}
-                artwork={track.artwork}
-                mirrors={track.mirrors}
-                track={track}
-                tracks={recommended}
-                index={i}
-                onPlay={play}
-              />
-            ))}
-          </div>
+          {recommendedLoading ? (
+            <RowSkeleton count={3} />
+          ) : (
+            <div className="sgm-carousel">
+              {recommended.map((track, i) => (
+                <MediaCarouselCard
+                  key={`rec-${track.id}`}
+                  title={track.title}
+                  subtitle={track.artist}
+                  artwork={track.artwork}
+                  mirrors={track.mirrors}
+                  track={track}
+                  tracks={recommended}
+                  index={i}
+                  onPlay={play}
+                />
+              ))}
+            </div>
+          )}
         </section>
       )}
 

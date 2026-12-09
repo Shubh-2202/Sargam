@@ -3,20 +3,19 @@ import { endpoints } from './api'
 import { useRotationTick } from './useRotationTick'
 
 /**
- * Curated "On Repeat" feed.
+ * Rotating curated feeds.
  *
- * The backend rotates the selection every hour from a larger aesthetic/gen-Z
- * pool; this hook caches the current response for the same hour so Home doesn't
- * refetch on every navigation. A reload after the hour picks up the new set.
+ * The backend picks an hourly deterministic subset from each collection's
+ * aesthetic/gen-Z pool. This hook caches the current hour in localStorage so
+ * navigation doesn't refetch, and refreshes after the hour or when the tab
+ * becomes visible again.
  */
 const TTL_MS = 60 * 60 * 1000
-const STORAGE_KEY = 'sargam_on_repeat_feed_v2'
+const caches = new Map()
 
-let moduleCache = null
-
-function readStorage() {
+function readStorage(storageKey) {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
+    const raw = localStorage.getItem(storageKey)
     if (!raw) return null
     const parsed = JSON.parse(raw)
     if (!parsed || !Array.isArray(parsed.tracks) || parsed.tracks.length === 0) return null
@@ -26,25 +25,30 @@ function readStorage() {
   }
 }
 
-function writeStorage(snapshot) {
+function writeStorage(storageKey, snapshot) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot))
+    localStorage.setItem(storageKey, JSON.stringify(snapshot))
   } catch {
     /* private mode — memory cache still works */
   }
 }
 
-function getCache() {
-  if (!moduleCache) moduleCache = readStorage()
-  return moduleCache
+function getCache(storageKey) {
+  if (!caches.has(storageKey)) caches.set(storageKey, readStorage(storageKey))
+  return caches.get(storageKey)
+}
+
+function setCache(storageKey, snapshot) {
+  caches.set(storageKey, snapshot)
+  writeStorage(storageKey, snapshot)
 }
 
 function isFresh(snapshot) {
   return Boolean(snapshot && Date.now() - snapshot.at < TTL_MS)
 }
 
-export function useOnRepeatFeed() {
-  const initial = getCache()
+export function useCuratedFeed({ id, limit = 12, storageKey }) {
+  const initial = getCache(storageKey)
   const [tracks, setTracks] = useState(initial?.tracks || [])
   const [loading, setLoading] = useState(!initial?.tracks?.length)
   const [error, setError] = useState(null)
@@ -53,7 +57,7 @@ export function useOnRepeatFeed() {
 
   useEffect(() => {
     mounted.current = true
-    const current = getCache()
+    const current = getCache(storageKey)
 
     if (current?.tracks?.length && isFresh(current)) {
       setTracks(current.tracks)
@@ -65,23 +69,22 @@ export function useOnRepeatFeed() {
 
     setLoading(true)
     endpoints
-      .onRepeat({ limit: 12 })
+      .curated(id, { limit })
       .then(({ data }) => {
         if (!mounted.current) return
         const next = data.tracks || []
         if (next.length > 0) {
           const snapshot = { tracks: next, at: Date.now() }
-          moduleCache = snapshot
-          writeStorage(snapshot)
+          setCache(storageKey, snapshot)
           setTracks(next)
           setError(null)
         } else if (!current?.tracks?.length) {
-          setError('No tracks are available for On Repeat right now.')
+          setError('No tracks are available right now.')
         }
       })
       .catch((err) => {
         if (mounted.current) {
-          setError(err.message || 'Could not load On Repeat.')
+          setError(err.message || 'Could not load this collection.')
         }
       })
       .finally(() => {
@@ -91,7 +94,23 @@ export function useOnRepeatFeed() {
     return () => {
       mounted.current = false
     }
-  }, [rotationTick])
+  }, [id, limit, storageKey, rotationTick])
 
   return { tracks, loading, error }
+}
+
+export function useOnRepeatFeed() {
+  return useCuratedFeed({
+    id: 'on-repeat',
+    limit: 12,
+    storageKey: 'sargam_on_repeat_feed_v2',
+  })
+}
+
+export function useRecommendedFeed() {
+  return useCuratedFeed({
+    id: 'recommended',
+    limit: 8,
+    storageKey: 'sargam_recommended_feed_v1',
+  })
 }

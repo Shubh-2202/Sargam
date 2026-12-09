@@ -153,6 +153,26 @@ const COLLECTIONS = {
       { title: 'I Wanna Be Yours', artist: 'Arctic Monkeys' },
     ],
   },
+  recommended: {
+    seeds: [
+      { title: 'drivers license', artist: 'Olivia Rodrigo' },
+      { title: 'Husn', artist: 'Anuv Jain' },
+      { title: 'bad guy', artist: 'Billie Eilish' },
+      { title: 'cold/mess', artist: 'Prateek Kuhad' },
+      { title: 'Save Your Tears', artist: 'The Weeknd' },
+      { title: 'Udd Gaye', artist: 'Ritviz' },
+      { title: 'I Wanna Be Yours', artist: 'Arctic Monkeys' },
+      { title: 'Choo Lo', artist: 'The Local Train' },
+      { title: 'Close To You', artist: 'Gracie Abrams' },
+      { title: 'Kahaani', artist: 'When Chai Met Toast' },
+      { title: 'Apocalypse', artist: 'Cigarettes After Sex' },
+      { title: 'Mishri', artist: 'Anuv Jain' },
+      { title: 'Heather', artist: 'Conan Gray' },
+      { title: 'Kasoor', artist: 'Prateek Kuhad' },
+      { title: 'About You', artist: 'The 1975' },
+      { title: 'seasons', artist: 'Wave to Earth' },
+    ],
+  },
 }
 
 const ROTATION_MS = 60 * 60 * 1000
