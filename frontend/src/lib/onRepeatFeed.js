@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { endpoints } from './api'
+import { useRotationTick } from './useRotationTick'
 
 /**
  * Curated "On Repeat" feed.
@@ -48,6 +49,7 @@ export function useOnRepeatFeed() {
   const [loading, setLoading] = useState(!initial?.tracks?.length)
   const [error, setError] = useState(null)
   const mounted = useRef(true)
+  const rotationTick = useRotationTick()
 
   useEffect(() => {
     mounted.current = true
@@ -89,7 +91,7 @@ export function useOnRepeatFeed() {
     return () => {
       mounted.current = false
     }
-  }, [])
+  }, [rotationTick])
 
   return { tracks, loading, error }
 }

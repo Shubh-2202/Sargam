@@ -4,6 +4,7 @@ import { endpoints } from '../../lib/api'
 import { greeting } from '../../lib/format'
 import { useTrendingFeed } from '../../lib/trendingFeed'
 import { useOnRepeatFeed } from '../../lib/onRepeatFeed'
+import { useRotationTick } from '../../lib/useRotationTick'
 import { DISCOVERY_CATEGORIES, fetchCategoryRows } from '../../lib/categories'
 import { useAuthStore } from '../../store/authStore'
 import { useLibraryStore } from '../../store/libraryStore'
@@ -38,6 +39,7 @@ export default function MobileHome() {
     loading: onRepeatLoading,
     error: onRepeatError,
   } = useOnRepeatFeed()
+  const rotationTick = useRotationTick()
   const [rows, setRows] = useState({})
   const [activeRow, setActiveRow] = useState('all')
 
@@ -65,7 +67,7 @@ export default function MobileHome() {
     return () => {
       alive = false
     }
-  }, [])
+  }, [rotationTick])
 
   const play = (track, tracks, index) => {
     if (!track) return
