@@ -316,7 +316,7 @@ export async function getCurated(id, limit = 12) {
     Math.min(Number(limit) || collection.seeds.length, collection.seeds.length)
   )
   const bucket = Math.floor(Date.now() / ROTATION_MS)
-  const cacheKey = `${id}:${bucket}`
+  const cacheKey = `${id}:${bucket}:${max}`
 
   const cached = caches.get(cacheKey)
   if (cached) return cached.tracks.slice(0, max)
