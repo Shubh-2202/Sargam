@@ -343,6 +343,6 @@ export async function getCurated(id, limit = 12) {
   return tracks.slice(0, max)
 }
 
-export function getOnRepeat(limit = 12) {
+export function getOnRepeat(limit = 13) {
   return getCurated('on-repeat', limit)
 }

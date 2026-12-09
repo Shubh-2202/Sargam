@@ -1,6 +1,7 @@
 import { audius } from '../services/audius.js'
 import { youtube } from '../services/youtube.js'
 import { attachAlbumArt } from '../services/itunesArtwork.js'
+import { diversifySearchTracks } from '../services/searchResults.js'
 import { findLyrics } from '../services/lyrics.js'
 import { getCurated, getOnRepeat, isCuratedCollection } from '../services/curated.js'
 import { upsertTrack } from '../services/trackCache.js'
@@ -36,7 +37,11 @@ export const search = asyncHandler(async (req, res) => {
   }
 
   if (provider === 'youtube') {
-    let tracks = await youtube.searchMusic(q, limit).catch(() => [])
+    // Pull extra hits so duplicate uploads of the same song can be grouped and
+    // capped without leaving the page half-empty.
+    const fetchLimit = Math.min(Math.max(limit * 2, limit + 10), 50)
+    let tracks = await youtube.searchMusic(q, fetchLimit).catch(() => [])
+    tracks = diversifySearchTracks(tracks, limit, 2, q)
     if (wantsCovers(req) && tracks.length) {
       tracks = await attachAlbumArt(tracks, { max: Math.min(limit, 20) })
     }
@@ -87,7 +92,7 @@ export const trending = asyncHandler(async (req, res) => {
 })
 
 export const onRepeat = asyncHandler(async (req, res) => {
-  const limit = Math.min(Number(req.query.limit) || 12, 24)
+  const limit = Math.min(Number(req.query.limit) || 13, 24)
   let tracks = await getOnRepeat(limit)
   if (wantsCovers(req) && tracks.length) {
     tracks = await attachAlbumArt(tracks, { max: limit })
@@ -101,7 +106,7 @@ export const curatedCollection = asyncHandler(async (req, res) => {
     throw ApiError.notFound('Collection not found')
   }
 
-  const limit = Math.min(Number(req.query.limit) || 8, 16)
+  const limit = Math.min(Number(req.query.limit) || 9, 16)
   let tracks = await getCurated(id, limit)
   if (wantsCovers(req) && tracks.length) {
     tracks = await attachAlbumArt(tracks, { max: limit })

@@ -102,15 +102,15 @@ export function useCuratedFeed({ id, limit = 12, storageKey }) {
 export function useOnRepeatFeed() {
   return useCuratedFeed({
     id: 'on-repeat',
-    limit: 12,
-    storageKey: 'sargam_on_repeat_feed_v2',
+    limit: 13,
+    storageKey: 'sargam_on_repeat_feed_v3',
   })
 }
 
 export function useRecommendedFeed() {
   return useCuratedFeed({
     id: 'recommended',
-    limit: 8,
-    storageKey: 'sargam_recommended_feed_v1',
+    limit: 9,
+    storageKey: 'sargam_recommended_feed_v2',
   })
 }

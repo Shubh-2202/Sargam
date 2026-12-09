@@ -1548,6 +1548,23 @@
   transition: color 120ms ease-out, font-weight 120ms ease-out;
 }
 
+/* Synced lines are seek targets: click a line to jump to it. */
+.sgd-np__lyric--seek {
+  appearance: none;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sgd-np__lyric--seek:hover,
+.sgd-np__lyric--seek:focus-visible {
+  color: rgba(255, 255, 255, 0.96);
+  outline: none;
+}
+
 /* Plain, unsynced lyrics have no active line to contrast against. */
 .sgd-np__lyrics.is-static .sgd-np__lyric {
   color: rgba(255, 255, 255, 0.9);
@@ -1583,11 +1600,37 @@
   display: block;
 }
 
-.sgd-np__bar > span {
+.sgd-np__bar-track {
+  display: block;
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: #3a3a3a;
+  overflow: hidden;
+}
+
+.sgd-np__bar-track > span {
   display: block;
   height: 100%;
   border-radius: 999px;
   background: var(--d-primary);
+}
+
+/* Taller invisible hit area for the cursor while keeping the thin bar look. */
+.sgd-np__bar--seek {
+  height: 12px;
+  background: transparent;
+  overflow: visible;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.sgd-np__bar--seek:focus-visible {
+  outline: 2px solid rgba(229, 9, 20, 0.65);
+  outline-offset: 3px;
+  border-radius: 999px;
 }
 
 .sgd-np__times {

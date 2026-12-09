@@ -43,7 +43,6 @@ export default function DesktopSearch() {
   const currentId = usePlayerStore((s) => s.current?.id)
 
   const requestRef = useRef(0)
-  const debounceRef = useRef(null)
 
   const runSearch = useCallback(async (q) => {
     const trimmed = q.trim()
@@ -65,35 +64,22 @@ export default function DesktopSearch() {
     }
   }, [])
 
-  const schedule = useCallback(
-    (q) => {
-      window.clearTimeout(debounceRef.current)
-      debounceRef.current = window.setTimeout(() => runSearch(q), 400)
-    },
-    [runSearch]
-  )
-
-  useEffect(() => () => window.clearTimeout(debounceRef.current), [])
-
   useEffect(() => {
     if (initial) {
       setTerm(initial)
       runSearch(initial)
+      return
     }
+    requestRef.current += 1
+    setTerm('')
+    setTracks([])
+    setSearched(false)
+    setFailed(false)
+    setLoading(false)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initial])
 
-  const submit = (e) => {
-    e.preventDefault()
-    const q = term.trim()
-    if (!q) return
-    window.clearTimeout(debounceRef.current)
-    pushSearch(q)
-    setParams({ q })
-  }
-
   const quickSearch = (q) => {
-    window.clearTimeout(debounceRef.current)
     setTerm(q)
     pushSearch(q)
     setParams({ q })
@@ -102,30 +88,6 @@ export default function DesktopSearch() {
   return (
     <>
       <h1 className="sgd-page-title">Search</h1>
-
-      <form onSubmit={submit} style={{ maxWidth: 640 }}>
-        <label className="sgd-search" style={{ width: '100%' }}>
-          <span className="material-symbols-outlined" aria-hidden="true">search</span>
-          <input
-            type="search"
-            value={term}
-            aria-label="Search songs, artists, albums or playlists"
-            placeholder="What do you want to listen to?"
-            onChange={(e) => {
-              const v = e.target.value
-              setTerm(v)
-              if (v.trim().length >= 2) schedule(v)
-              else if (!v.trim()) {
-                requestRef.current += 1
-                setTracks([])
-                setSearched(false)
-                setFailed(false)
-                setLoading(false)
-              }
-            }}
-          />
-        </label>
-      </form>
 
       {loading && <CardSkeletonGrid count={4} />}
 

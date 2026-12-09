@@ -80,7 +80,13 @@ export const usePlayerStore = create((set, get) => ({
   shuffle: false,
   repeat: 'off', // off | all | one
   loadingTrack: false,
+  loadingSimilar: false,
+  autoplay: true,
   engine: 'audio', // 'audio' (Audius) | 'youtube'
+
+  setAutoplay(value) {
+    set({ autoplay: Boolean(value) })
+  },
 
   _load(track) {
     if (!track) return
@@ -183,6 +189,10 @@ export const usePlayerStore = create((set, get) => ({
       nextIndex = 0
     } else {
       if (auto) {
+        if (get().autoplay) {
+          get().autoplaySimilar()
+          return
+        }
         set({ isPlaying: false })
         audio?.pause()
         youtubeEngine.pause()
@@ -192,6 +202,58 @@ export const usePlayerStore = create((set, get) => ({
     }
     set({ index: nextIndex })
     get()._load(queue[nextIndex])
+  },
+
+  /**
+   * End-of-queue discovery: keep the vibe but not the same upload. Pulls more
+   * tracks by the current artist, drops anything already queued, then appends.
+   */
+  async autoplaySimilar() {
+    const { current, queue, autoplay, loadingSimilar } = get()
+    if (!current || !autoplay || loadingSimilar) {
+      if (!autoplay) set({ isPlaying: false })
+      return
+    }
+
+    set({ loadingSimilar: true })
+    try {
+      const query = current.artist || current.title
+      const { data } = await endpoints.search(query, 'tracks')
+      const seenIds = new Set(queue.map((t) => t.id))
+      const norm = (s) =>
+        String(s || '')
+          .toLowerCase()
+          .replace(/[^a-z0-9\s]/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim()
+      const seenTitles = new Set(queue.map((t) => norm(t.title)))
+      const fresh = (data.tracks || [])
+        .filter(
+          (t) =>
+            t &&
+            !seenIds.has(t.id) &&
+            t.id !== current.id &&
+            !seenTitles.has(norm(t.title))
+        )
+        .slice(0, 5)
+
+      if (!fresh.length) {
+        set({ isPlaying: false, loadingSimilar: false })
+        audio?.pause()
+        youtubeEngine.pause()
+        return
+      }
+
+      const nextQueue = [...queue, ...fresh]
+      set({
+        queue: nextQueue,
+        index: queue.length,
+        loadingSimilar: false,
+      })
+      get()._load(fresh[0])
+    } catch {
+      set({ isPlaying: false, loadingSimilar: false })
+    }
   },
 
   prev() {
@@ -373,6 +435,7 @@ export const usePlayerStore = create((set, get) => ({
       currentTime: 0,
       duration: 0,
       loadingTrack: false,
+      loadingSimilar: false,
       shuffle: false,
       repeat: 'off',
       engine: 'audio',

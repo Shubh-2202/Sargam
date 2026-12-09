@@ -44,6 +44,7 @@ export default function AppShell() {
   const hasTrack = usePlayerStore((s) => Boolean(s.current))
   const user = useAuthStore((s) => s.user)
   const eqSettings = user?.settings?.equalizer
+  const autoplay = user?.settings?.autoplay ?? true
 
   // Adopt the account's saved equalizer the first time this user signs in.
   useEffect(() => {
@@ -51,6 +52,11 @@ export default function AppShell() {
       useAudioStore.getState().hydrateFromUser(eqSettings, user.id)
     }
   }, [user?.id, eqSettings])
+
+  // Keep the player's end-of-queue discovery in sync with the account setting.
+  useEffect(() => {
+    usePlayerStore.getState().setAutoplay(autoplay)
+  }, [autoplay])
 
   // ---- Mobile + tablet (unchanged) -----------------------------------------
   if (isMobile) {

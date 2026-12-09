@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { usePlayerStore } from '../../store/playerStore'
 import { useLibraryStore } from '../../store/libraryStore'
@@ -7,6 +8,94 @@ import { useLyrics, activeLineIndex } from '../../lib/useLyrics'
 import Artwork from '../ui/Artwork'
 import './desktop.css'
 
+/** Seekable progress bar for the right panel. */
+function PanelScrubber({ currentTime, duration, onSeek }) {
+  const trackRef = useRef(null)
+  const [dragging, setDragging] = useState(false)
+  const [preview, setPreview] = useState(0)
+
+  const valueAt = (clientX) => {
+    const el = trackRef.current
+    if (!el || !duration) return 0
+    const rect = el.getBoundingClientRect()
+    const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width))
+    return ratio * duration
+  }
+
+  const shown = dragging ? preview : currentTime || 0
+  const pct = duration > 0 ? Math.min(100, Math.max(0, (shown / duration) * 100)) : 0
+
+  useEffect(() => {
+    if (!dragging) setPreview(currentTime || 0)
+  }, [currentTime, dragging])
+
+  const handleDown = (e) => {
+    if (!duration) return
+    try {
+      e.currentTarget.setPointerCapture?.(e.pointerId)
+    } catch {
+      /* synthetic pointer / unsupported capture */
+    }
+    const value = valueAt(e.clientX)
+    setDragging(true)
+    setPreview(value)
+    onSeek?.(value)
+  }
+
+  const handleMove = (e) => {
+    if (!dragging || !duration) return
+    const value = valueAt(e.clientX)
+    setPreview(value)
+    onSeek?.(value)
+  }
+
+  const handleUp = (e) => {
+    if (!dragging) return
+    setDragging(false)
+    onSeek?.(valueAt(e.clientX))
+  }
+
+  const handleKey = (e) => {
+    if (!duration) return
+    const step = e.shiftKey ? 10 : 5
+    if (e.key === 'ArrowRight') {
+      e.preventDefault()
+      onSeek?.(Math.min(duration, (currentTime || 0) + step))
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault()
+      onSeek?.(Math.max(0, (currentTime || 0) - step))
+    }
+  }
+
+  return (
+    <div className="sgd-np__progress">
+      <div
+        ref={trackRef}
+        className="sgd-np__bar sgd-np__bar--seek"
+        role="slider"
+        tabIndex={0}
+        aria-label="Seek through track"
+        aria-valuemin={0}
+        aria-valuemax={Math.floor(duration || 0)}
+        aria-valuenow={Math.floor(shown)}
+        onPointerDown={handleDown}
+        onPointerMove={handleMove}
+        onPointerUp={handleUp}
+        onPointerCancel={() => setDragging(false)}
+        onKeyDown={handleKey}
+      >
+        <span className="sgd-np__bar-track">
+          <span style={{ width: `${pct}%` }} />
+        </span>
+      </div>
+      <div className="sgd-np__times">
+        <span>{secondsToTime(Math.floor(shown))}</span>
+        <span>{secondsToTime(Math.floor(duration || 0))}</span>
+      </div>
+    </div>
+  )
+}
+
 /**
  * Lyrics for the current track, with the synced line following playback.
  *
@@ -14,10 +103,25 @@ import './desktop.css'
  * timings, and states plainly when there are no lyrics at all — nothing is
  * fabricated.
  */
-function LyricsBlock({ track, currentTime }) {
+function LyricsBlock({ track, currentTime, onSeek }) {
   const { status, lyrics } = useLyrics(track)
   const synced = lyrics?.syncedLyrics || []
   const active = activeLineIndex(synced, currentTime)
+  const bodyRef = useRef(null)
+  const activeRef = useRef(null)
+
+  // Keep the line being sung visible inside the card without scrolling the
+  // whole right panel.
+  useEffect(() => {
+    const body = bodyRef.current
+    const line = activeRef.current
+    if (!body || !line || active < 0) return
+    const bodyRect = body.getBoundingClientRect()
+    const lineRect = line.getBoundingClientRect()
+    const target =
+      body.scrollTop + (lineRect.top - bodyRect.top) - body.clientHeight / 2 + lineRect.height / 2
+    body.scrollTo({ top: Math.max(0, target), behavior: 'smooth' })
+  }, [active])
 
   let body
   if (status === 'loading') {
@@ -28,14 +132,18 @@ function LyricsBlock({ track, currentTime }) {
     body = <p className="sgd-np__lyrics-hint">No lyrics available for this track.</p>
   } else if (synced.length > 0) {
     body = (
-      <div className="sgd-np__lyrics is-synced">
+      <div className="sgd-np__lyrics is-synced" ref={bodyRef}>
         {synced.map((line, i) => (
-          <p
+          <button
             key={`${line.time}-${i}`}
-            className={`sgd-np__lyric ${i === active ? 'is-active' : ''}`}
+            type="button"
+            ref={i === active ? activeRef : null}
+            className={`sgd-np__lyric sgd-np__lyric--seek ${i === active ? 'is-active' : ''}`}
+            onClick={() => onSeek?.(line.time)}
+            title={`Seek to ${secondsToTime(Math.floor(line.time))}`}
           >
             {line.text || '\u00A0'}
-          </p>
+          </button>
         ))}
       </div>
     )
@@ -87,6 +195,7 @@ export default function DesktopNowPlaying() {
   const playQueue = usePlayerStore((s) => s.playQueue)
   const currentTime = usePlayerStore((s) => s.currentTime)
   const duration = usePlayerStore((s) => s.duration)
+  const seek = usePlayerStore((s) => s.seek)
 
   // Subscribe to the array so the heart updates when a like is toggled.
   const likedSongs = useLibraryStore((s) => s.likedSongs)
@@ -98,7 +207,6 @@ export default function DesktopNowPlaying() {
 
   const isLiked = current ? likedSongs.some((t) => t.id === current.id) : false
   const upNext = index >= 0 ? queue.slice(index + 1) : []
-  const pct = duration > 0 ? Math.min(100, Math.max(0, (currentTime / duration) * 100)) : 0
 
   if (collapsed) {
     return (
@@ -178,16 +286,8 @@ export default function DesktopNowPlaying() {
               </button>
             </div>
 
-            {/* Live progress of the real playback */}
-            <div className="sgd-np__progress" aria-hidden="true">
-              <span className="sgd-np__bar">
-                <span style={{ width: `${pct}%` }} />
-              </span>
-              <div className="sgd-np__times">
-                <span>{secondsToTime(Math.floor(currentTime || 0))}</span>
-                <span>{secondsToTime(Math.floor(duration || 0))}</span>
-              </div>
-            </div>
+            {/* Live, seekable progress of the real playback */}
+            <PanelScrubber currentTime={currentTime} duration={duration} onSeek={seek} />
 
             <div className="sgd-np__card">
               <p className="sgd-np__label">Artist</p>
@@ -203,7 +303,7 @@ export default function DesktopNowPlaying() {
 
             {/* Lyrics — resolved from the lyrics provider, with the active
                 synced line following real playback position. */}
-            <LyricsBlock track={current} currentTime={currentTime} />
+            <LyricsBlock track={current} currentTime={currentTime} onSeek={seek} />
 
             {/* Next in queue — real upcoming tracks */}
             <section className="sgd-np__block" aria-label="Next in queue">
