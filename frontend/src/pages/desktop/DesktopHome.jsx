@@ -180,7 +180,7 @@ export default function DesktopHome() {
       {/* Trending */}
       <section className="sgd-section">
         <SectionHead
-          title="Trending in India"
+          title="On Repeat"
           action={
             <button type="button" className="sgd-section__cta" onClick={() => navigate('/explore')}>
               Show all

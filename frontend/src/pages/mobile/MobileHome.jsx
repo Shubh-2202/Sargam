@@ -227,9 +227,9 @@ export default function MobileHome() {
             </section>
           )}
 
-          {/* Right now — the live trending feed */}
+          {/* On Repeat — the live trending feed */}
           <section className="sgm-section">
-            <SectionHead title="Right now" />
+            <SectionHead title="On Repeat" />
             {loading ? (
               <RowSkeleton count={3} />
             ) : error ? (
