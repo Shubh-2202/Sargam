@@ -1,16 +1,14 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { endpoints } from '../../lib/api'
 import { useAuthStore } from '../../store/authStore'
 import { useLibraryStore } from '../../store/libraryStore'
+import { useAudioStore } from '../../store/audioStore'
 import { MobilePage, SectionHead } from '../../components/mobile/MobileUI'
 
 /**
- * Stitch mobile Profile — shows the real authenticated user.
- *
- * The design's fictional identity, email and Premium/Plus promos are removed.
- * Premium stays hidden from the visible UI, matching the existing product
- * decision, and every row maps to a setting that actually exists in the API.
+ * Mobile Profile — the real authenticated user, their real library counts and
+ * playback preferences. No demo identities, no fabricated emails.
  */
 export default function MobileProfile() {
   const navigate = useNavigate()
@@ -18,16 +16,35 @@ export default function MobileProfile() {
   const logout = useAuthStore((s) => s.logout)
   const setUser = useAuthStore((s) => s.setUser)
   const likedSongs = useLibraryStore((s) => s.likedSongs)
+  const followedArtists = useLibraryStore((s) => s.followedArtists)
+  const loadLibrary = useLibraryStore((s) => s.load)
 
+  const eqEnabled = useAudioStore((s) => s.enabled)
+  const setEqEnabled = useAudioStore((s) => s.setEnabled)
+
+  const [playlists, setPlaylists] = useState([])
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+
+  useEffect(() => {
+    loadLibrary()
+    let alive = true
+    endpoints
+      .playlists()
+      .then(({ data }) => {
+        if (alive) setPlaylists(data.playlists || [])
+      })
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [loadLibrary])
 
   const settings = user?.settings || {}
 
   const updateSetting = async (key, value) => {
     if (!user) return
     const previous = user.settings
-    // Optimistic — the switch must respond instantly to the tap.
     setUser({ ...user, settings: { ...settings, [key]: value } })
     setSaving(true)
     setError('')
@@ -43,8 +60,6 @@ export default function MobileProfile() {
   }
 
   const handleLogout = async () => {
-    // logout() runs the centralized teardown: stops all playback and clears
-    // player/library state before clearing the session.
     await logout()
     navigate('/login', { replace: true })
   }
@@ -54,7 +69,6 @@ export default function MobileProfile() {
       <MobilePage>
         <header className="sgm-header">
           <h1 className="sgm-page-title">Profile</h1>
-          <span className="sgm-brand__mark" aria-hidden="true" style={{ width: 28, height: 28, fontSize: 14 }}>S</span>
         </header>
       </MobilePage>
     )
@@ -64,7 +78,7 @@ export default function MobileProfile() {
     <MobilePage>
       <header className="sgm-header">
         <h1 className="sgm-page-title">Profile</h1>
-        <span className="sgm-brand__mark" aria-hidden="true" style={{ width: 28, height: 28, fontSize: 14 }}>S</span>
+        <span className="sgm-brand__mark" aria-hidden="true" style={{ width: 30, height: 30, fontSize: 15 }}>S</span>
       </header>
 
       <section className="sgm-profile-card">
@@ -73,12 +87,27 @@ export default function MobileProfile() {
         </span>
         <div className="sgm-profile-card__body">
           <h2 className="sgm-profile-card__name">{user.name}</h2>
-          <p className="sgm-profile-card__email">{user.email}</p>
-          <p className="sgm-profile-card__email" style={{ marginTop: 2 }}>
-            {likedSongs.length} liked songs
+          <p className="sgm-profile-card__email">@{user.username} · {user.email}</p>
+          <p className="sgm-profile-card__email">
+            {user.country || 'India'} · {user.isPremium ? 'Premium' : 'Free'} plan
           </p>
         </div>
       </section>
+
+      <div className="sgm-stats">
+        <button type="button" className="sgm-stat" onClick={() => navigate('/liked')}>
+          <span className="sgm-stat__value">{likedSongs.length}</span>
+          <span className="sgm-stat__label">Liked</span>
+        </button>
+        <button type="button" className="sgm-stat" onClick={() => navigate('/library')}>
+          <span className="sgm-stat__value">{playlists.length}</span>
+          <span className="sgm-stat__label">Playlists</span>
+        </button>
+        <button type="button" className="sgm-stat" onClick={() => navigate('/library')}>
+          <span className="sgm-stat__value">{followedArtists.length}</span>
+          <span className="sgm-stat__label">Following</span>
+        </button>
+      </div>
 
       {error && (
         <p className="sgm-empty__text" role="alert" style={{ color: 'var(--sgm-danger)', padding: '0 var(--sgm-page-margin)' }}>
@@ -87,16 +116,18 @@ export default function MobileProfile() {
       )}
 
       <section className="sgm-section">
-        <SectionHead title="Account settings" />
+        <SectionHead title="Your account" />
         <div className="sgm-settings-group">
           <button type="button" className="sgm-settings-row" onClick={() => navigate('/settings')}>
             <span className="sgm-settings-row__left">
               <span className="material-symbols-outlined">manage_accounts</span>
-              <span className="sgm-settings-row__label">Edit profile &amp; settings</span>
+              <span>
+                <span className="sgm-settings-row__label">Account settings</span>
+                <span className="sgm-settings-row__hint">Profile, audio, privacy</span>
+              </span>
             </span>
             <span className="material-symbols-outlined" style={{ color: 'var(--sgm-muted)' }}>chevron_right</span>
           </button>
-
           <button type="button" className="sgm-settings-row" onClick={() => navigate('/liked')}>
             <span className="sgm-settings-row__left">
               <span className="material-symbols-outlined">favorite</span>
@@ -104,7 +135,6 @@ export default function MobileProfile() {
             </span>
             <span className="sgm-settings-row__value">{likedSongs.length}</span>
           </button>
-
           <button type="button" className="sgm-settings-row" onClick={() => navigate('/library')}>
             <span className="sgm-settings-row__left">
               <span className="material-symbols-outlined">library_music</span>
@@ -118,28 +148,22 @@ export default function MobileProfile() {
       <section className="sgm-section">
         <SectionHead title="Playback preferences" />
         <div className="sgm-settings-group">
-          <div className="sgm-settings-row" style={{ cursor: 'default' }}>
+          <div className="sgm-settings-row sgm-settings-row--static">
             <span className="sgm-settings-row__left">
               <span className="material-symbols-outlined">graphic_eq</span>
               <span>
                 <span className="sgm-settings-row__label">Streaming quality</span>
                 <span className="sgm-settings-row__hint">
-                  {({ automatic: 'Automatic', high: 'High', 'very-high': 'Very high', lossless: 'Lossless' })[settings.streamingQuality] ||
-                    'Very high'}
+                  {({ automatic: 'Automatic', high: 'High', 'very-high': 'Very high', lossless: 'Lossless' })[settings.streamingQuality] || 'Very high'}
                 </span>
               </span>
             </span>
-            <button
-              type="button"
-              className="sgm-section__cta"
-              onClick={() => navigate('/settings')}
-              style={{ color: 'var(--sgm-active)' }}
-            >
+            <button type="button" className="sgm-section__cta sgm-section__cta--accent" onClick={() => navigate('/settings')}>
               Change
             </button>
           </div>
 
-          <div className="sgm-settings-row" style={{ cursor: 'default' }}>
+          <div className="sgm-settings-row sgm-settings-row--static">
             <span className="sgm-settings-row__left">
               <span className="material-symbols-outlined">volume_up</span>
               <span>
@@ -158,7 +182,7 @@ export default function MobileProfile() {
             />
           </div>
 
-          <div className="sgm-settings-row" style={{ cursor: 'default' }}>
+          <div className="sgm-settings-row sgm-settings-row--static">
             <span className="sgm-settings-row__left">
               <span className="material-symbols-outlined">play_circle</span>
               <span>
@@ -176,11 +200,34 @@ export default function MobileProfile() {
               onClick={() => updateSetting('autoplay', !settings.autoplay)}
             />
           </div>
+
+          <div className="sgm-settings-row sgm-settings-row--static">
+            <span className="sgm-settings-row__left">
+              <span className="material-symbols-outlined">equalizer</span>
+              <span>
+                <span className="sgm-settings-row__label">Equalizer</span>
+                <span className="sgm-settings-row__hint">{eqEnabled ? 'Active' : 'Off'}</span>
+              </span>
+            </span>
+            <button
+              type="button"
+              className="sgm-switch"
+              role="switch"
+              aria-checked={eqEnabled}
+              aria-label="Equalizer"
+              onClick={() => setEqEnabled(!eqEnabled)}
+            />
+          </div>
         </div>
       </section>
 
-      <section className="sgm-section">
-        <button type="button" className="sgm-cta sgm-cta--outline" style={{ margin: '0 var(--sgm-page-margin)', width: 'calc(100% - (2 * var(--sgm-page-margin)))' }} onClick={handleLogout}>
+      <section className="sgm-section" style={{ paddingBottom: 8 }}>
+        <button
+          type="button"
+          className="sgm-cta sgm-cta--danger"
+          style={{ margin: '0 var(--sgm-page-margin)' }}
+          onClick={handleLogout}
+        >
           <span className="material-symbols-outlined" style={{ fontSize: 20 }}>logout</span>
           Log out
         </button>

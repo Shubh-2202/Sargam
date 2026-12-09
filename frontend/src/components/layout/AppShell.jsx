@@ -8,6 +8,7 @@ import MobileQueue from '../../pages/mobile/MobileQueue'
 import DesktopShell from '../desktop/DesktopShell'
 import Doodles from '../decor/Doodles'
 import { useUiStore } from '../../store/uiStore'
+import { usePlayerStore } from '../../store/playerStore'
 import { useIsMobile } from '../../lib/useMediaQuery'
 
 function doodleVariant(pathname) {
@@ -35,21 +36,17 @@ export default function AppShell() {
 
   const nowPlayingOpen = useUiStore((s) => s.nowPlayingOpen)
   const queueOpen = useUiStore((s) => s.queueOpen)
+  const doodlesEnabled = useUiStore((s) => s.doodlesEnabled)
+  const hasTrack = usePlayerStore((s) => Boolean(s.current))
 
   // ---- Mobile + tablet (unchanged) -----------------------------------------
   if (isMobile) {
     return (
-      <div className="min-h-screen bg-surface" style={{ position: 'relative', zIndex: 0 }}>
+      <div className={`sgm-shell ${hasTrack ? 'sgm-shell--has-track' : ''}`}>
         {/* Decorative doodles behind the mobile content, never interactive. */}
-        <Doodles variant={doodleVariant(location.pathname)} kind="mobile" />
+        {doodlesEnabled && <Doodles variant={doodleVariant(location.pathname)} kind="mobile" />}
 
-        <div
-          style={{
-            position: 'relative',
-            zIndex: 10,
-            paddingBottom: nowPlayingOpen || queueOpen ? 0 : undefined,
-          }}
-        >
+        <div style={{ position: 'relative', zIndex: 10 }}>
           <Outlet />
         </div>
 
@@ -63,7 +60,7 @@ export default function AppShell() {
         )}
 
         {nowPlayingOpen && (
-          <div style={{ position: 'fixed', inset: 0, zIndex: 60, overflowY: 'auto' }}>
+          <div style={{ position: 'fixed', inset: 0, zIndex: 60 }}>
             <MobileNowPlaying />
           </div>
         )}

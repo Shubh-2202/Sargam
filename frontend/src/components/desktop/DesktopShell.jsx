@@ -9,6 +9,7 @@ import Doodles from '../decor/Doodles'
 import { endpoints } from '../../lib/api'
 import { useAuthStore } from '../../store/authStore'
 import { useLibraryStore } from '../../store/libraryStore'
+import { useUiStore } from '../../store/uiStore'
 import './desktop.css'
 
 /** Map the active route to its doodle composition. */
@@ -44,6 +45,7 @@ export default function DesktopShell() {
   const [playlists, setPlaylists] = useState([])
   const [creating, setCreating] = useState(false)
   const location = useLocation()
+  const doodlesEnabled = useUiStore((s) => s.doodlesEnabled)
 
   useEffect(() => {
     if (user) loadLibrary()
@@ -68,7 +70,7 @@ export default function DesktopShell() {
   return (
     <div className="sgd">
       {/* Decorative, non-interactive hand-drawn doodles behind the UI. */}
-      <Doodles variant={doodleVariant(location.pathname)} kind="desktop" />
+      {doodlesEnabled && <Doodles variant={doodleVariant(location.pathname)} kind="desktop" />}
 
       <div className="sgd__workspace">
         <DesktopSidebar playlists={playlists} onCreatePlaylist={() => setCreating(true)} />

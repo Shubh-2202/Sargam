@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 
 const HISTORY_KEY = 'sargam_search_history'
+const DOODLES_KEY = 'sargam_doodles_enabled'
 
 function readHistory() {
   try {
@@ -10,11 +11,20 @@ function readHistory() {
   }
 }
 
+function readDoodles() {
+  try {
+    return localStorage.getItem(DOODLES_KEY) !== 'false'
+  } catch {
+    return true
+  }
+}
+
 export const useUiStore = create((set, get) => ({
   sidebarCollapsed: false,
   rightPanelCollapsed: false,
   nowPlayingOpen: false,
   queueOpen: false,
+  doodlesEnabled: readDoodles(),
   searchHistory: readHistory(),
 
   toggleSidebar() {
@@ -40,6 +50,16 @@ export const useUiStore = create((set, get) => ({
   },
   closeQueue() {
     set({ queueOpen: false })
+  },
+
+  toggleDoodles() {
+    const doodlesEnabled = !get().doodlesEnabled
+    try {
+      localStorage.setItem(DOODLES_KEY, String(doodlesEnabled))
+    } catch {
+      /* ignore */
+    }
+    set({ doodlesEnabled })
   },
 
   pushSearch(term) {

@@ -1,11 +1,13 @@
 import { create } from 'zustand'
 import { endpoints } from '../lib/api'
 import { youtubeEngine } from '../lib/youtubeEngine'
+import { ensureEqIfEnabled, setEqElement } from '../lib/equalizer'
 
 const DEFAULT_VOLUME = 1
 
 const audio = typeof window !== 'undefined' ? new Audio() : null
 if (audio) {
+  setEqElement(audio)
   audio.preload = 'metadata'
   // The store is the source of truth for volume; mirror its default onto the
   // real element so playback never starts at a different level than the UI.
@@ -104,6 +106,8 @@ export const usePlayerStore = create((set, get) => ({
     } else {
       youtubeEngine.pause()
       if (!audio) return
+      // Rebuild the EQ chain on the first gesture when the user left it enabled.
+      ensureEqIfEnabled()
       audio.src = endpoints.streamUrl(track.id)
       audio.currentTime = 0
       audio.volume = get().muted ? 0 : get().volume
@@ -237,6 +241,76 @@ export const usePlayerStore = create((set, get) => ({
     const order = ['off', 'all', 'one']
     const next = order[(order.indexOf(get().repeat) + 1) % order.length]
     set({ repeat: next })
+  },
+
+  /** Remove one queue position. Removing the current track advances playback. */
+  removeFromQueue(position) {
+    const { queue, index } = get()
+    if (position < 0 || position >= queue.length) return
+
+    if (position === index) {
+      const nextQueue = queue.filter((_, i) => i !== position)
+      if (nextQueue.length === 0) {
+        audio?.pause()
+        youtubeEngine.pause()
+        set({
+          queue: [],
+          index: -1,
+          current: null,
+          isPlaying: false,
+          currentTime: 0,
+          duration: 0,
+          loadingTrack: false,
+        })
+        return
+      }
+      const nextIndex = Math.min(position, nextQueue.length - 1)
+      set({ queue: nextQueue, index: nextIndex })
+      get()._load(nextQueue[nextIndex])
+      return
+    }
+
+    const nextQueue = queue.filter((_, i) => i !== position)
+    set({
+      queue: nextQueue,
+      index: position < index ? index - 1 : index,
+    })
+  },
+
+  /** Clear everything after the current track (keeps what is playing). */
+  clearQueue() {
+    const { queue, index, current } = get()
+    if (!current) {
+      set({ queue: [], index: -1 })
+      return
+    }
+    const keepIndex = index >= 0 && queue[index] ? index : 0
+    set({ queue: [queue[keepIndex]], index: 0 })
+  },
+
+  /** Move a queue item (used by the mobile up/down controls). */
+  moveInQueue(from, to) {
+    const { queue, index } = get()
+    if (
+      from < 0 ||
+      to < 0 ||
+      from >= queue.length ||
+      to >= queue.length ||
+      from === to
+    ) {
+      return
+    }
+
+    const nextQueue = [...queue]
+    const [moved] = nextQueue.splice(from, 1)
+    nextQueue.splice(to, 0, moved)
+
+    let nextIndex = index
+    if (from === index) nextIndex = to
+    else if (from < index && to >= index) nextIndex = index - 1
+    else if (from > index && to <= index) nextIndex = index + 1
+
+    set({ queue: nextQueue, index: nextIndex })
   },
 
   handleEnded() {

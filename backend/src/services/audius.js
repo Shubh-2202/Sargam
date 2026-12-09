@@ -21,6 +21,20 @@ function unwrap(res) {
   return res?.data?.data
 }
 
+/**
+ * Audius returns some single-resource endpoints (`/playlists/:id`, and
+ * occasionally `/tracks/:id`) wrapped in a one-element array. Normalize that
+ * shape so callers always get the object they expect.
+ */
+function first(value) {
+  return Array.isArray(value) ? value[0] : value
+}
+
+function asArray(value) {
+  if (Array.isArray(value)) return value
+  return value ? [value] : []
+}
+
 function pickArtwork(artwork) {
   if (!artwork) return { url: '', mirrors: [] }
   return {
@@ -47,64 +61,67 @@ function buildMirrorVariants(url, mirrors) {
 }
 
 export function normalizeTrack(t) {
-  if (!t) return null
-  const art = pickArtwork(t.artwork)
-  const user = t.user || {}
+  const item = first(t)
+  if (!item) return null
+  const art = pickArtwork(item.artwork)
+  const user = item.user || {}
   return {
-    id: t.id,
+    id: item.id,
     provider: 'audius',
-    title: t.title || 'Untitled',
+    title: item.title || 'Untitled',
     artist: user.name || user.handle || 'Unknown artist',
     artistId: user.id || '',
     artistHandle: user.handle || '',
     artistVerified: Boolean(user.is_verified),
-    album: t.album_backlink?.playlist_name || '',
-    genre: t.genre || '',
+    album: item.album_backlink?.playlist_name || '',
+    genre: item.genre || '',
     artwork: art.url,
     mirrors: [...art.mirrors, ...buildMirrorVariants(art.url, art.mirrors)],
-    duration: t.duration || 0,
-    permalink: t.permalink ? `https://audius.co${t.permalink}` : '',
-    playCount: t.play_count || 0,
-    favoriteCount: t.favorite_count || 0,
-    isStreamable: t.is_streamable !== false && t.access?.stream !== false,
-    mood: t.mood || '',
-    tags: t.tags || '',
+    duration: item.duration || 0,
+    permalink: item.permalink ? `https://audius.co${item.permalink}` : '',
+    playCount: item.play_count || 0,
+    favoriteCount: item.favorite_count || 0,
+    isStreamable: item.is_streamable !== false && item.access?.stream !== false,
+    mood: item.mood || '',
+    tags: item.tags || '',
   }
 }
 
 export function normalizeArtist(u) {
-  if (!u) return null
-  const art = pickArtwork(u.profile_picture)
-  const cover = pickArtwork(u.cover_photo)
+  const item = first(u)
+  if (!item) return null
+  const art = pickArtwork(item.profile_picture)
+  const cover = pickArtwork(item.cover_photo)
   return {
-    id: u.id,
-    name: u.name || u.handle,
-    handle: u.handle || '',
-    bio: u.bio || '',
+    id: item.id,
+    name: item.name || item.handle,
+    handle: item.handle || '',
+    bio: item.bio || '',
     artwork: art.url,
     mirrors: [...art.mirrors, ...buildMirrorVariants(art.url, art.mirrors)],
     coverPhoto: cover.url,
-    followers: u.follower_count || 0,
-    trackCount: u.track_count || 0,
-    verified: Boolean(u.is_verified),
+    followers: item.follower_count || 0,
+    trackCount: item.track_count || 0,
+    verified: Boolean(item.is_verified),
   }
 }
 
 export function normalizePlaylist(p) {
-  if (!p) return null
-  const art = pickArtwork(p.artwork)
-  const user = p.user || {}
+  const item = first(p)
+  if (!item) return null
+  const art = pickArtwork(item.artwork)
+  const user = item.user || {}
   return {
-    id: p.id,
-    name: p.playlist_name || p.playlistName || 'Playlist',
-    description: p.description || '',
+    id: item.id,
+    name: item.playlist_name || item.playlistName || 'Playlist',
+    description: item.description || '',
     owner: user.name || user.handle || 'Audius',
     ownerId: user.id || '',
     artwork: art.url,
     mirrors: [...art.mirrors, ...buildMirrorVariants(art.url, art.mirrors)],
-    trackCount: p.track_count || p.total_play_count || 0,
-    isAlbum: Boolean(p.is_album),
-    tracks: Array.isArray(p.tracks) ? p.tracks.map(normalizeTrack).filter(Boolean) : [],
+    trackCount: item.track_count || item.total_play_count || 0,
+    isAlbum: Boolean(item.is_album),
+    tracks: Array.isArray(item.tracks) ? item.tracks.map(normalizeTrack).filter(Boolean) : [],
   }
 }
 
@@ -113,24 +130,24 @@ export const audius = {
     const res = await client.get('/tracks/search', {
       params: { query, limit, sort_method: 'relevant' },
     })
-    return (unwrap(res) || []).map(normalizeTrack).filter((t) => t && t.isStreamable)
+    return asArray(unwrap(res)).map(normalizeTrack).filter((t) => t && t.isStreamable)
   },
 
   async searchArtists(query, limit = 12) {
     const res = await client.get('/users/search', { params: { query, limit } })
-    return (unwrap(res) || []).map(normalizeArtist).filter(Boolean)
+    return asArray(unwrap(res)).map(normalizeArtist).filter(Boolean)
   },
 
   async searchPlaylists(query, limit = 12) {
     const res = await client.get('/playlists/search', { params: { query, limit } })
-    return (unwrap(res) || []).map(normalizePlaylist).filter(Boolean)
+    return asArray(unwrap(res)).map(normalizePlaylist).filter(Boolean)
   },
 
   async getTrending({ genre, time = 'week', limit = 24 } = {}) {
     const params = { time, limit }
     if (genre) params.genre = genre
     const res = await client.get('/tracks/trending', { params })
-    return (unwrap(res) || []).map(normalizeTrack).filter((t) => t && t.isStreamable)
+    return asArray(unwrap(res)).map(normalizeTrack).filter((t) => t && t.isStreamable)
   },
 
   async getUndergroundTrending(limit = 12) {
@@ -138,7 +155,7 @@ export const audius = {
       const res = await client.get('/tracks/trending/underground', {
         params: { limit },
       })
-      return (unwrap(res) || []).map(normalizeTrack).filter(Boolean)
+      return asArray(unwrap(res)).map(normalizeTrack).filter(Boolean)
     } catch {
       return []
     }
@@ -151,7 +168,7 @@ export const audius = {
 
   async getTrackRaw(trackId) {
     const res = await client.get(`/tracks/${trackId}`)
-    return unwrap(res)
+    return first(unwrap(res))
   },
 
   async getArtist(artistId) {
@@ -163,7 +180,7 @@ export const audius = {
     const res = await client.get(`/users/${artistId}/tracks`, {
       params: { limit, sort: 'plays' },
     })
-    return (unwrap(res) || []).map(normalizeTrack).filter(Boolean)
+    return asArray(unwrap(res)).map(normalizeTrack).filter(Boolean)
   },
 
   async getPlaylist(playlistId) {

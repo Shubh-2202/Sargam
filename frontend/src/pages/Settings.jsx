@@ -3,6 +3,7 @@ import { useAuthStore } from '../store/authStore'
 import { endpoints } from '../lib/api'
 import Toggle from '../components/ui/Toggle'
 import Button from '../components/ui/Button'
+import EqualizerControls from '../components/audio/Equalizer'
 
 const QUALITY_OPTIONS = [
   { value: 'very-high', label: 'Very High (320 kbps)' },
@@ -154,6 +155,14 @@ export default function Settings() {
           <Row title="Mono audio" description="Play the same audio channel on both speakers.">
             <Toggle checked={settings.monoAudio ?? false} onChange={(v) => updateSetting('monoAudio', v)} label="Mono audio" />
           </Row>
+        </div>
+      </section>
+
+      {/* Equalizer */}
+      <section className="flex flex-col gap-gutter-md">
+        <h2 className="font-headline text-headline-md text-on-surface">Equalizer</h2>
+        <div className="rounded-md bg-surface-card p-gutter-lg border border-outline-variant">
+          <EqualizerControls compact />
         </div>
       </section>
 

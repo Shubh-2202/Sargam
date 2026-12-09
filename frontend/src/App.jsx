@@ -18,6 +18,10 @@ import MobileSearch from './pages/mobile/MobileSearch'
 import MobileLibrary from './pages/mobile/MobileLibrary'
 import MobileProfile from './pages/mobile/MobileProfile'
 import MobileQueue from './pages/mobile/MobileQueue'
+import MobileCollection from './pages/mobile/MobileCollection'
+import MobileArtist from './pages/mobile/MobileArtist'
+import MobileLikedSongs from './pages/mobile/MobileLikedSongs'
+import MobileSettings from './pages/mobile/MobileSettings'
 
 import DesktopHome from './pages/desktop/DesktopHome'
 import DesktopSearch from './pages/desktop/DesktopSearch'
@@ -26,6 +30,11 @@ import DesktopLikedSongs from './pages/desktop/DesktopLikedSongs'
 import DesktopCollection from './pages/desktop/DesktopCollection'
 import DesktopArtist from './pages/desktop/DesktopArtist'
 import DesktopTrending from './pages/desktop/DesktopTrending'
+
+const MobilePlaylist = () => <MobileCollection kind="playlist" />
+const MobileAlbum = () => <MobileCollection kind="album" />
+const DesktopPlaylist = () => <DesktopCollection kind="playlist" />
+const DesktopAlbum = () => <DesktopCollection kind="album" />
 
 function useMediaSession() {
   const user = useAuthStore((s) => s.user)
@@ -114,12 +123,30 @@ export default function App() {
           element={<ResponsivePage mobile={MobileProfile} desktop={Settings} />}
         />
         <Route path="/queue" element={<MobileQueue />} />
-        <Route path="/liked" element={<DesktopLikedSongs />} />
-        <Route path="/playlist/meta/:id" element={<DesktopCollection kind="album" />} />
-        <Route path="/playlist/:id" element={<DesktopCollection kind="playlist" />} />
-        <Route path="/album/:id" element={<DesktopCollection kind="album" />} />
-        <Route path="/artist/:id" element={<DesktopArtist />} />
-        <Route path="/settings" element={<Settings />} />
+        <Route
+          path="/liked"
+          element={<ResponsivePage mobile={MobileLikedSongs} desktop={DesktopLikedSongs} />}
+        />
+        <Route
+          path="/playlist/meta/:id"
+          element={<ResponsivePage mobile={MobileAlbum} desktop={DesktopAlbum} />}
+        />
+        <Route
+          path="/playlist/:id"
+          element={<ResponsivePage mobile={MobilePlaylist} desktop={DesktopPlaylist} />}
+        />
+        <Route
+          path="/album/:id"
+          element={<ResponsivePage mobile={MobileAlbum} desktop={DesktopAlbum} />}
+        />
+        <Route
+          path="/artist/:id"
+          element={<ResponsivePage mobile={MobileArtist} desktop={DesktopArtist} />}
+        />
+        <Route
+          path="/settings"
+          element={<ResponsivePage mobile={MobileSettings} desktop={Settings} />}
+        />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

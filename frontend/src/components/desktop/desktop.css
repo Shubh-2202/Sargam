@@ -1690,32 +1690,58 @@
   min-width: 0;
 }
 
-.sgd-volume {
+/* The global `input[type=range]` rules hide the thumb and clear the track, so
+   the volume control needs attribute-qualified selectors to win the cascade.
+   The filled portion uses the SARGAM red. */
+input.sgd-volume[type='range'] {
   -webkit-appearance: none;
   appearance: none;
   width: 96px;
-  height: 4px;
+  height: 6px;
   border-radius: 999px;
-  background: #4d4d4d;
+  background: linear-gradient(
+    to right,
+    #e50914 0 var(--fill, 50%),
+    #3a3a3a var(--fill, 50%) 100%
+  );
   outline: none;
   cursor: pointer;
 }
 
-.sgd-volume::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 12px;
-  height: 12px;
+input.sgd-volume[type='range']::-webkit-slider-runnable-track {
+  height: 6px;
   border-radius: 999px;
-  background: #fff;
-  border: 0;
+  background: transparent;
 }
 
-.sgd-volume::-moz-range-thumb {
+input.sgd-volume[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  opacity: 1;
+  width: 14px;
+  height: 14px;
+  margin-top: -4px;
+  border-radius: 999px;
+  background: #e50914;
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+
+input.sgd-volume[type='range']::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: transparent;
+}
+
+input.sgd-volume[type='range']::-moz-range-thumb {
   width: 12px;
   height: 12px;
-  border: 0;
   border-radius: 999px;
-  background: #fff;
+  background: #e50914;
+  border: 2px solid #ffffff;
+}
+
+input.sgd-volume[type='range']:focus-visible {
+  box-shadow: 0 0 0 2px rgba(229, 9, 20, 0.5);
 }
 
 .sgd-player__empty {

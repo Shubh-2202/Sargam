@@ -234,11 +234,6 @@ export default function DesktopHome() {
         <section className="sgd-section">
           <SectionHead
             title="Browse all"
-            action={
-              <button type="button" className="sgd-section__cta" onClick={() => navigate('/search')}>
-                Search
-              </button>
-            }
           />
           <div className="sgd-grid">
             {filledCategories.map((category) => {

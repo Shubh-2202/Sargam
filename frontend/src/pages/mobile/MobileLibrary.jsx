@@ -9,25 +9,28 @@ import { MobilePage, SectionHead, EmptyCard, RowSkeleton } from '../../component
 const FILTERS = [
   { id: 'all', label: 'All' },
   { id: 'playlists', label: 'Playlists' },
-  { id: 'liked', label: 'Liked' },
+  { id: 'albums', label: 'Albums' },
   { id: 'artists', label: 'Artists' },
+  { id: 'liked', label: 'Liked' },
 ]
 
-const SORT_MODES = ['Recently added', 'Alphabetical (A–Z)']
+const SORTS = ['Recently added', 'Alphabetical (A–Z)']
 
-/** Stitch mobile Library — real playlists, likes and followed artists. */
+/** Mobile Library — real playlists, saved albums, followed artists, likes. */
 export default function MobileLibrary() {
   const navigate = useNavigate()
   const [playlists, setPlaylists] = useState([])
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState('all')
   const [sortIdx, setSortIdx] = useState(0)
+  const [query, setQuery] = useState('')
   const [creating, setCreating] = useState(false)
   const [newName, setNewName] = useState('')
   const [saving, setSaving] = useState(false)
   const [createError, setCreateError] = useState('')
 
   const likedSongs = useLibraryStore((s) => s.likedSongs)
+  const savedAlbums = useLibraryStore((s) => s.savedAlbums)
   const followedArtists = useLibraryStore((s) => s.followedArtists)
   const loadLibrary = useLibraryStore((s) => s.load)
   const playQueue = usePlayerStore((s) => s.playQueue)
@@ -68,7 +71,6 @@ export default function MobileLibrary() {
       const { data } = await endpoints.createPlaylist({ name })
       setCreating(false)
       setNewName('')
-      // Open the new playlist exactly like the desktop flow does.
       if (data?.playlist?.id) navigate(`/playlist/${data.playlist.id}`)
     } catch (err) {
       setCreateError(err.message || 'Could not create that playlist.')
@@ -77,39 +79,50 @@ export default function MobileLibrary() {
     }
   }
 
+  const q = query.trim().toLowerCase()
+  const matches = (value) => !q || String(value || '').toLowerCase().includes(q)
+
   const sortedPlaylists = useMemo(() => {
-    const list = [...playlists]
-    if (SORT_MODES[sortIdx] === 'Alphabetical (A–Z)') {
+    const list = playlists.filter((p) => matches(p.name))
+    if (SORTS[sortIdx] === 'Alphabetical (A–Z)') {
       list.sort((a, b) => (a.name || '').localeCompare(b.name || ''))
     }
     return list
-  }, [playlists, sortIdx])
+  }, [playlists, sortIdx, q])
+
+  const visibleAlbums = useMemo(
+    () => savedAlbums.filter((a) => matches(a.title) || matches(a.artist)),
+    [savedAlbums, q]
+  )
+  const visibleArtists = useMemo(
+    () => followedArtists.filter((a) => matches(a.name)),
+    [followedArtists, q]
+  )
+  const visibleLikes = useMemo(
+    () => likedSongs.filter((t) => matches(t.title) || matches(t.artist)),
+    [likedSongs, q]
+  )
 
   const showPlaylists = filter === 'all' || filter === 'playlists'
-  const showLiked = filter === 'all' || filter === 'liked'
+  const showAlbums = filter === 'all' || filter === 'albums'
   const showArtists = filter === 'all' || filter === 'artists'
+  const showLiked = filter === 'all' || filter === 'liked'
 
   const collectionCount =
-    (showLiked ? 1 : 0) + (showPlaylists ? sortedPlaylists.length : 0) + (showArtists ? followedArtists.length : 0)
+    (showLiked ? 1 : 0) +
+    (showPlaylists ? sortedPlaylists.length : 0) +
+    (showAlbums ? visibleAlbums.length : 0) +
+    (showArtists ? visibleArtists.length : 0)
 
   return (
     <MobilePage>
       <header className="sgm-header sgm-header--column">
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-            <Link to="/profile" className="sgm-avatar" aria-label="Open profile" style={{ width: 32, height: 32 }}>
-              S
-            </Link>
-            <h1 className="sgm-page-title" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              Your Library
-            </h1>
+            <span className="sgm-brand__mark" aria-hidden="true" style={{ width: 30, height: 30, fontSize: 15 }}>S</span>
+            <h1 className="sgm-page-title">Your Library</h1>
           </div>
-          <button
-            type="button"
-            className="sgm-iconbtn"
-            onClick={openCreate}
-            aria-label="Create playlist"
-          >
+          <button type="button" className="sgm-iconbtn" onClick={openCreate} aria-label="Create playlist">
             <span className="material-symbols-outlined">add</span>
           </button>
         </div>
@@ -129,17 +142,33 @@ export default function MobileLibrary() {
             </button>
           ))}
         </div>
+
+        <label className="sgm-searchbar" style={{ minHeight: 40 }}>
+          <span className="material-symbols-outlined" aria-hidden="true">search</span>
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Filter your library…"
+            aria-label="Filter your library"
+          />
+          {query && (
+            <button type="button" className="sgm-searchbar__clear" onClick={() => setQuery('')} aria-label="Clear filter">
+              <span className="material-symbols-outlined" aria-hidden="true">close</span>
+            </button>
+          )}
+        </label>
       </header>
 
       <div className="sgm-section__head" style={{ paddingTop: 0 }}>
         <button
           type="button"
           className="sgm-section__cta"
-          onClick={() => setSortIdx((i) => (i + 1) % SORT_MODES.length)}
+          onClick={() => setSortIdx((i) => (i + 1) % SORTS.length)}
           style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
         >
           <span className="material-symbols-outlined" style={{ fontSize: 14 }}>swap_vert</span>
-          {SORT_MODES[sortIdx]}
+          {SORTS[sortIdx]}
         </button>
         <span className="sgm-row__time">{collectionCount} collections</span>
       </div>
@@ -153,7 +182,7 @@ export default function MobileLibrary() {
               <Link to="/liked" className="sgm-row" style={{ background: 'var(--sgm-card)' }}>
                 <span
                   className="sgm-row__art"
-                  style={{ background: 'var(--sgm-primary)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                  style={{ background: 'var(--sgm-primary)', color: '#fff' }}
                 >
                   <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>favorite</span>
                 </span>
@@ -171,7 +200,7 @@ export default function MobileLibrary() {
               <SectionHead
                 title="Playlists"
                 action={
-                  <button type="button" className="sgm-section__cta" onClick={openCreate}>
+                  <button type="button" className="sgm-section__cta sgm-section__cta--accent" onClick={openCreate}>
                     Create
                   </button>
                 }
@@ -179,9 +208,9 @@ export default function MobileLibrary() {
               {sortedPlaylists.length === 0 ? (
                 <EmptyCard
                   icon="queue_music"
-                  title="No playlists yet"
-                  message="Create your first playlist to start collecting tracks."
-                  action={<button type="button" className="sgm-cta" onClick={openCreate}>Create playlist</button>}
+                  title={q ? 'No playlists matched' : 'No playlists yet'}
+                  message={q ? 'Try a different filter.' : 'Create your first playlist to start collecting tracks.'}
+                  action={!q ? <button type="button" className="sgm-cta" onClick={openCreate}>Create playlist</button> : null}
                 />
               ) : (
                 <div className="sgm-list">
@@ -202,17 +231,37 @@ export default function MobileLibrary() {
             </section>
           )}
 
-          {showArtists && followedArtists.length > 0 && (
+          {showAlbums && visibleAlbums.length > 0 && (
+            <section className="sgm-section">
+              <SectionHead title="Albums" />
+              <div className="sgm-list">
+                {visibleAlbums.map((album) => (
+                  <Link key={album.providerId} to={`/album/${album.providerId}`} className="sgm-row">
+                    <span className="sgm-row__art">
+                      <Artwork src={album.artwork} alt={album.title} className="w-full h-full" rounded="rounded-none" icon="album" />
+                    </span>
+                    <span className="sgm-row__body">
+                      <span className="sgm-row__title">{album.title}</span>
+                      <span className="sgm-row__sub">Album · {album.artist || 'Various'}</span>
+                    </span>
+                    <span className="material-symbols-outlined" style={{ color: 'var(--sgm-muted)', fontSize: 20 }}>chevron_right</span>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {showArtists && visibleArtists.length > 0 && (
             <section className="sgm-section">
               <SectionHead title="Artists" />
               <div className="sgm-list">
-                {followedArtists.map((a) => (
-                  <Link key={a.providerId} to={`/artist/${a.providerId}`} className="sgm-row">
+                {visibleArtists.map((artist) => (
+                  <Link key={artist.providerId} to={`/artist/${artist.providerId}`} className="sgm-row">
                     <span className="sgm-row__art" style={{ borderRadius: 999 }}>
-                      <Artwork src={a.artwork} alt={a.name} className="w-full h-full" rounded="rounded-full" icon="person" />
+                      <Artwork src={artist.artwork} alt={artist.name} className="w-full h-full" rounded="rounded-full" icon="person" />
                     </span>
                     <span className="sgm-row__body">
-                      <span className="sgm-row__title">{a.name}</span>
+                      <span className="sgm-row__title">{artist.name}</span>
                       <span className="sgm-row__sub">Artist</span>
                     </span>
                     <span className="material-symbols-outlined" style={{ color: 'var(--sgm-muted)', fontSize: 20 }}>chevron_right</span>
@@ -222,23 +271,23 @@ export default function MobileLibrary() {
             </section>
           )}
 
-          {showLiked && likedSongs.length > 0 && (
+          {showLiked && visibleLikes.length > 0 && (
             <section className="sgm-section">
               <SectionHead
                 title="Liked songs"
                 action={
-                  <button type="button" className="sgm-section__cta" onClick={() => playQueue(likedSongs, 0)}>
+                  <button type="button" className="sgm-section__cta" onClick={() => playQueue(visibleLikes, 0)}>
                     Play all
                   </button>
                 }
               />
               <div className="sgm-list">
-                {likedSongs.slice(0, 5).map((track, i) => (
+                {visibleLikes.slice(0, 6).map((track, i) => (
                   <button
                     key={track.id}
                     type="button"
                     className="sgm-row"
-                    onClick={() => playQueue(likedSongs, i)}
+                    onClick={() => playQueue(visibleLikes, i)}
                   >
                     <span className="sgm-row__art">
                       <Artwork src={track.artwork} mirrors={track.mirrors} alt={track.title} className="w-full h-full" rounded="rounded-none" />
@@ -247,6 +296,7 @@ export default function MobileLibrary() {
                       <span className="sgm-row__title">{track.title}</span>
                       <span className="sgm-row__sub">{track.artist}</span>
                     </span>
+                    <span className="material-symbols-outlined" style={{ color: 'var(--sgm-muted)', fontSize: 20 }}>play_arrow</span>
                   </button>
                 ))}
               </div>
@@ -260,56 +310,26 @@ export default function MobileLibrary() {
           role="dialog"
           aria-modal="true"
           aria-label="Create playlist"
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 70,
-            background: 'rgba(0,0,0,0.65)',
-            display: 'flex',
-            alignItems: 'flex-end',
-            justifyContent: 'center',
-          }}
+          className="sgm-sheet-backdrop"
           onClick={(e) => {
             if (e.target === e.currentTarget) setCreating(false)
           }}
         >
-          <form
-            onSubmit={submitCreate}
-            style={{
-              width: '100%',
-              maxWidth: 430,
-              background: 'var(--sgm-card)',
-              borderTopLeftRadius: 16,
-              borderTopRightRadius: 16,
-              padding: '16px var(--sgm-page-margin) calc(16px + env(safe-area-inset-bottom, 0px))',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 12,
-            }}
-          >
-            <h2 className="sgm-section__title" style={{ margin: 0 }}>Create playlist</h2>
+          <form className="sgm-sheet" onSubmit={submitCreate}>
+            <span className="sgm-sheet__grab" aria-hidden="true" />
+            <p className="sgm-sheet__title">Create playlist</p>
             <input
               autoFocus
+              className="sgm-input"
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               placeholder="Playlist name"
               aria-label="Playlist name"
-              style={{
-                width: '100%',
-                borderRadius: 12,
-                background: 'var(--sgm-surface)',
-                border: '1px solid var(--sgm-outline)',
-                color: 'var(--sgm-text)',
-                padding: '10px 12px',
-                fontSize: 14,
-                fontFamily: 'var(--sgm-body)',
-                outline: 'none',
-              }}
             />
             {createError && (
               <p role="alert" style={{ margin: 0, fontSize: 12, color: 'var(--sgm-danger)' }}>{createError}</p>
             )}
-            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+            <div className="sgm-sheet__actions">
               <button type="button" className="sgm-cta sgm-cta--outline" onClick={() => setCreating(false)}>
                 Cancel
               </button>

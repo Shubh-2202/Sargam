@@ -203,6 +203,7 @@ export default function DesktopPlayerBar() {
             min="0"
             max="100"
             value={shownVolume}
+            style={{ '--fill': `${shownVolume}%` }}
             onChange={(e) => setVolume(Number(e.target.value) / 100)}
             aria-label="Playback volume"
           />

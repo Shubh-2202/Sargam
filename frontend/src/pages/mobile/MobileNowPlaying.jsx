@@ -6,17 +6,21 @@ import { useUiStore } from '../../store/uiStore'
 import { secondsToTime } from '../../lib/format'
 import { useLyrics, activeLineIndex } from '../../lib/useLyrics'
 import Artwork from '../../components/ui/Artwork'
+import Doodles from '../../components/decor/Doodles'
 import { MobilePage } from '../../components/mobile/MobileUI'
 
 /**
- * Stitch mobile Now Playing.
+ * Mobile Now Playing.
  *
- * Drives the single shared player store — it never creates an audio instance,
- * so seek/play/next/shuffle/repeat all act on the real playback.
+ * Drives the single shared player store — seek/play/next/shuffle/repeat all act
+ * on the real playback. The page scrolls vertically on short viewports instead
+ * of compressing the artwork, controls and lyrics into an unusable stack.
  */
 export default function MobileNowPlaying() {
   const navigate = useNavigate()
   const closeNowPlaying = useUiStore((s) => s.closeNowPlaying)
+  const openNowPlaying = useUiStore((s) => s.openNowPlaying)
+  const toggleQueue = useUiStore((s) => s.toggleQueue)
 
   const current = usePlayerStore((s) => s.current)
   const isPlaying = usePlayerStore((s) => s.isPlaying)
@@ -32,12 +36,12 @@ export default function MobileNowPlaying() {
   const toggleShuffle = usePlayerStore((s) => s.toggleShuffle)
   const cycleRepeat = usePlayerStore((s) => s.cycleRepeat)
 
-  const isLiked = useLibraryStore((s) => (current ? s.isLiked(current.id) : false))
+  const likedSongs = useLibraryStore((s) => s.likedSongs)
+  const isLiked = current ? likedSongs.some((t) => t.id === current.id) : false
   const toggleLike = useLibraryStore((s) => s.toggleLike)
-  const toggleQueue = useUiStore((s) => s.toggleQueue)
 
   const [toast, setToast] = useState('')
-  const [showLyrics, setShowLyrics] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
   const toastTimer = useRef(null)
 
   const flash = useCallback((msg) => {
@@ -48,29 +52,32 @@ export default function MobileNowPlaying() {
 
   useEffect(() => () => window.clearTimeout(toastTimer.current), [])
 
-  const close = () => {
-    closeNowPlaying()
-  }
-
   if (!current) {
     return (
-      <MobilePage>
-        <header className="sgm-header sgm-header--plain">
-          <button type="button" className="sgm-iconbtn" onClick={close} aria-label="Go back">
-            <span className="material-symbols-outlined">keyboard_arrow_down</span>
-          </button>
-        </header>
-        <div className="sgm-empty">
-          <div className="sgm-empty__icon"><span className="material-symbols-outlined">music_off</span></div>
-          <h3 className="sgm-empty__title">Nothing playing</h3>
-          <p className="sgm-empty__text">Pick a track to start listening.</p>
-          <button type="button" className="sgm-cta" onClick={() => navigate('/')}>Browse music</button>
+      <MobilePage className="sgm-np">
+        <Doodles variant="nowplaying" kind="mobile" />
+        <div className="sgm-np__content" style={{ position: 'relative', zIndex: 10 }}>
+          <header className="sgm-np__header">
+            <button type="button" className="sgm-iconbtn" onClick={closeNowPlaying} aria-label="Close player">
+              <span className="material-symbols-outlined">keyboard_arrow_down</span>
+            </button>
+          </header>
+          <div className="sgm-empty" style={{ marginTop: 40 }}>
+            <div className="sgm-empty__icon"><span className="material-symbols-outlined">music_off</span></div>
+            <h3 className="sgm-empty__title">Nothing playing</h3>
+            <p className="sgm-empty__text">Pick a track to start listening.</p>
+            <button type="button" className="sgm-cta" onClick={() => { closeNowPlaying(); navigate('/') }}>
+              Browse music
+            </button>
+          </div>
         </div>
       </MobilePage>
     )
   }
 
   const pct = duration > 0 ? Math.min(100, Math.max(0, (currentTime / duration) * 100)) : 0
+  const contextLabel = current.album ? 'Playing from album' : 'Playing from artist'
+  const contextName = current.album || current.artist
 
   const handleLike = () => {
     toggleLike(current)
@@ -78,35 +85,45 @@ export default function MobileNowPlaying() {
       .catch((err) => flash(err.message || 'Could not update'))
   }
 
+  const handleShare = async () => {
+    const text = `${current.title} — ${current.artist}`
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: current.title, text })
+      } else if (navigator.clipboard) {
+        await navigator.clipboard.writeText(text)
+        flash('Copied track details')
+      } else {
+        flash(text)
+      }
+    } catch {
+      /* user dismissed the share sheet */
+    }
+  }
+
   return (
     <div className="sgm sgm-np">
-      <div className="sgm-np__bg" aria-hidden="true">
-        <Artwork src={current.artwork} mirrors={current.mirrors} alt="" className="w-full h-full" rounded="rounded-none" />
-        <div className="sgm-np__scrim" />
-      </div>
+      <Doodles variant="nowplaying" kind="mobile" />
 
       <div className="sgm-np__content">
         <header className="sgm-np__header">
-          <button type="button" className="sgm-iconbtn" onClick={close} aria-label="Minimize player">
+          <button type="button" className="sgm-iconbtn" onClick={closeNowPlaying} aria-label="Minimize player">
             <span className="material-symbols-outlined">keyboard_arrow_down</span>
           </button>
 
           <div className="sgm-np__context">
-            <span className="sgm-np__context-label">Now playing</span>
-            <span className="sgm-np__context-name">
-              {current.album ? current.album : current.artist}
-            </span>
+            <span className="sgm-np__context-label">{contextLabel}</span>
+            <span className="sgm-np__context-name">{contextName}</span>
           </div>
 
           <button
             type="button"
             className="sgm-iconbtn"
-            onClick={handleLike}
-            aria-label={isLiked ? 'Remove from Liked Songs' : 'Add to Liked Songs'}
-            aria-pressed={isLiked}
-            style={isLiked ? { color: 'var(--sgm-primary)' } : undefined}
+            onClick={() => setMenuOpen(true)}
+            aria-label="More options"
+            aria-haspopup="dialog"
           >
-            <span className="material-symbols-outlined">favorite</span>
+            <span className="material-symbols-outlined">more_horiz</span>
           </button>
         </header>
 
@@ -129,7 +146,10 @@ export default function MobileNowPlaying() {
           <div className="sgm-np__meta">
             <div className="sgm-np__meta-text">
               <h1 className="sgm-np__title">{current.title}</h1>
-              <p className="sgm-np__artist">{current.artist}</p>
+              <p className="sgm-np__artist">
+                {current.artist}
+                {current.album ? ` · ${current.album}` : ''}
+              </p>
             </div>
             <button
               type="button"
@@ -155,12 +175,7 @@ export default function MobileNowPlaying() {
               <span className="material-symbols-outlined">shuffle</span>
             </button>
 
-            <button
-              type="button"
-              className="sgm-transport__btn sgm-transport__skip"
-              onClick={prev}
-              aria-label="Previous track"
-            >
+            <button type="button" className="sgm-transport__btn sgm-transport__skip" onClick={prev} aria-label="Previous track">
               <span className="material-symbols-outlined">skip_previous</span>
             </button>
 
@@ -196,32 +211,71 @@ export default function MobileNowPlaying() {
             </button>
           </div>
 
-          {/* Mobile has no volume controls (per spec). Lyrics and the queue
-              button keep the row balanced rather than leaving a gap. */}
-          <div className="sgm-np__volume">
-            <button
-              type="button"
-              className="sgm-iconbtn"
-              onClick={() => setShowLyrics((v) => !v)}
-              aria-label={showLyrics ? 'Hide lyrics' : 'Show lyrics'}
-              aria-pressed={showLyrics}
-              style={showLyrics ? { color: 'var(--sgm-primary)' } : undefined}
-            >
-              <span className="material-symbols-outlined">lyrics</span>
+          <MobileLyrics track={current} currentTime={currentTime} />
+
+          <div className="sgm-np__utility">
+            <button type="button" className="sgm-np__utility-btn" onClick={handleShare}>
+              <span className="material-symbols-outlined">ios_share</span>
+              <span>Share</span>
             </button>
-            <button
-              type="button"
-              className="sgm-iconbtn"
-              onClick={toggleQueue}
-              aria-label="Open up next queue"
-            >
+            <button type="button" className="sgm-np__utility-btn" onClick={() => toggleQueue()}>
               <span className="material-symbols-outlined">queue_music</span>
+              <span>Queue</span>
             </button>
           </div>
-
-          {showLyrics && <MobileLyrics track={current} currentTime={currentTime} />}
         </main>
       </div>
+
+      {menuOpen && (
+        <div
+          className="sgm-sheet-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Track options"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setMenuOpen(false)
+          }}
+        >
+          <div className="sgm-sheet">
+            <span className="sgm-sheet__grab" aria-hidden="true" />
+            <p className="sgm-sheet__title">{current.title}</p>
+            <button
+              type="button"
+              className="sgm-sheet__row"
+              onClick={() => { setMenuOpen(false); handleShare() }}
+            >
+              <span className="material-symbols-outlined">ios_share</span>
+              Share track
+            </button>
+            {current.artistId && (
+              <button
+                type="button"
+                className="sgm-sheet__row"
+                onClick={() => { setMenuOpen(false); closeNowPlaying(); navigate(`/artist/${current.artistId}`) }}
+              >
+                <span className="material-symbols-outlined">person</span>
+                Go to artist
+              </button>
+            )}
+            <button
+              type="button"
+              className="sgm-sheet__row"
+              onClick={() => { setMenuOpen(false); openNowPlaying(); toggleQueue() }}
+            >
+              <span className="material-symbols-outlined">queue_music</span>
+              Open queue
+            </button>
+            <button
+              type="button"
+              className="sgm-sheet__row"
+              onClick={() => { setMenuOpen(false); closeNowPlaying() }}
+            >
+              <span className="material-symbols-outlined">keyboard_arrow_down</span>
+              Close player
+            </button>
+          </div>
+        </div>
+      )}
 
       {toast && (
         <div
@@ -229,14 +283,16 @@ export default function MobileNowPlaying() {
           style={{
             position: 'fixed',
             left: '50%',
-            bottom: 'calc(32px + env(safe-area-inset-bottom, 0px))',
+            bottom: 'calc(24px + env(safe-area-inset-bottom, 0px))',
             transform: 'translateX(-50%)',
             background: 'var(--sgm-high)',
             color: '#fff',
             padding: '8px 16px',
             borderRadius: 999,
             fontSize: 13,
-            zIndex: 60,
+            zIndex: 90,
+            maxWidth: 'calc(100% - 32px)',
+            textAlign: 'center',
           }}
         >
           {toast}
@@ -247,42 +303,62 @@ export default function MobileNowPlaying() {
 }
 
 /**
- * Lyrics sheet for the mobile player. Scrolls on its own so a long sheet never
- * pushes the transport controls out of view.
+ * The lyrics card is always rendered inside a solid SARGAM-red surface — the
+ * styling never changes when lyrics load, update or are unavailable.
  */
 function MobileLyrics({ track, currentTime }) {
   const { status, lyrics } = useLyrics(track)
   const synced = lyrics?.syncedLyrics || []
   const active = activeLineIndex(synced, currentTime)
+  const bodyRef = useRef(null)
+  const activeRef = useRef(null)
 
-  let body
-  if (status === 'loading') {
-    body = <p className="sgm-lyrics__hint">Loading lyrics…</p>
-  } else if (status === 'error') {
-    body = <p className="sgm-lyrics__hint">Couldn&rsquo;t load lyrics right now.</p>
-  } else if (status === 'empty' || !lyrics) {
-    body = <p className="sgm-lyrics__hint">No lyrics available for this track.</p>
-  } else {
-    const lines =
-      synced.length > 0
-        ? synced
-        : String(lyrics.plainLyrics || '')
-            .split('\n')
-            .map((text) => ({ text }))
+  useEffect(() => {
+    const body = bodyRef.current
+    const line = activeRef.current
+    if (!body || !line) return
+    const target = line.offsetTop - body.clientHeight / 2 + line.clientHeight / 2
+    body.scrollTop = Math.max(0, target)
+  }, [active, synced.length])
 
-    body = lines.map((line, i) => (
-      <p
-        key={i}
-        className={`sgm-lyrics__line ${i === active && synced.length > 0 ? 'is-active' : ''}`}
-      >
-        {line.text || '\u00A0'}
-      </p>
-    ))
+  let lines = []
+  if (lyrics) {
+    lines = synced.length > 0
+      ? synced
+      : String(lyrics.plainLyrics || '')
+          .split('\n')
+          .map((text) => ({ text }))
   }
+
+  let hint = ''
+  if (status === 'loading') hint = 'Finding lyrics…'
+  else if (status === 'error') hint = 'Couldn’t load lyrics right now.'
+  else if (status === 'empty' || !lines.length) hint = 'No lyrics available for this track.'
 
   return (
     <section className="sgm-lyrics" aria-label="Lyrics">
-      {body}
+      <div className="sgm-lyrics__head">
+        <span className="sgm-lyrics__title">Lyrics</span>
+        {synced.length > 0 && <span className="sgm-lyrics__live">Live</span>}
+      </div>
+      <div className="sgm-lyrics__body" ref={bodyRef}>
+        {hint ? (
+          <p className="sgm-lyrics__hint">{hint}</p>
+        ) : (
+          lines.map((line, i) => {
+            const isActive = synced.length > 0 && i === active
+            return (
+              <p
+                key={i}
+                ref={isActive ? activeRef : null}
+                className={`sgm-lyrics__line ${isActive ? 'is-active' : ''}`}
+              >
+                {line.text || '\u00A0'}
+              </p>
+            )
+          })
+        )}
+      </div>
     </section>
   )
 }

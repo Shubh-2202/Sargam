@@ -122,10 +122,6 @@ export default function DesktopSidebar({ playlists = [], onCreatePlaylist }) {
             <span className="material-symbols-outlined" aria-hidden="true">home</span>
             {!collapsed && <span>Home</span>}
           </NavLink>
-          <NavLink to="/search" className={({ isActive }) => `sgd-nav__item ${isActive ? 'is-active' : ''}`}>
-            <span className="material-symbols-outlined" aria-hidden="true">search</span>
-            {!collapsed && <span>Search</span>}
-          </NavLink>
         </nav>
 
         {collapsed ? (
