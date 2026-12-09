@@ -138,6 +138,9 @@ export const usePlayerStore = create((set, get) => ({
     const idx = Math.max(0, Math.min(startIndex, queue.length - 1))
     set({ queue, index: idx, loadingTrack: true })
     get()._load(queue[idx])
+    // A single track would otherwise have nowhere to go on Next. Expand it with
+    // related tracks immediately so the queue always has a different song.
+    if (queue.length === 1) get().autoplaySimilar(false, true)
   },
 
   playTrack(track, tracks = null, startIndex = 0) {
@@ -205,7 +208,10 @@ export const usePlayerStore = create((set, get) => ({
         youtubeEngine.pause()
         return
       }
-      nextIndex = 0
+      // Manual Next at the end should discover a fresh related track, never
+      // restart the same song/collection.
+      get().autoplaySimilar(true, true)
+      return
     }
     set({ index: nextIndex })
     get()._load(queue[nextIndex])
@@ -216,10 +222,10 @@ export const usePlayerStore = create((set, get) => ({
    * current track (same vibe/genre), then fall back to an artist search only if
    * recommendations are unavailable.
    */
-  async autoplaySimilar(advance = true) {
+  async autoplaySimilar(advance = true, force = false) {
     const { current, autoplay, loadingSimilar } = get()
     if (!current || loadingSimilar) return
-    if (!autoplay) {
+    if (!autoplay && !force) {
       if (advance) set({ isPlaying: false })
       return
     }
@@ -307,7 +313,13 @@ export const usePlayerStore = create((set, get) => ({
       return
     }
     if (queue.length === 0) return
-    const prevIndex = index - 1 >= 0 ? index - 1 : queue.length - 1
+    if (index <= 0) {
+      // No earlier track exists; discover a related one instead of replaying the
+      // same song or wrapping to the end of the collection.
+      get().autoplaySimilar(true, true)
+      return
+    }
+    const prevIndex = index - 1
     set({ index: prevIndex })
     get()._load(queue[prevIndex])
   },

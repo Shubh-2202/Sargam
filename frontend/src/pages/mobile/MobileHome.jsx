@@ -259,7 +259,7 @@ export default function MobileHome() {
               </div>
             ) : (
               <div className="sgm-carousel">
-                {onRepeat.slice(0, 13).map((track, i) => (
+                {onRepeat.slice(0, 20).map((track, i) => (
                   <MediaCarouselCard
                     key={track.id}
                     title={track.title}

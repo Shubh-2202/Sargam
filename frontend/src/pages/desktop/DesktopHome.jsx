@@ -212,7 +212,7 @@ export default function DesktopHome() {
           <DesktopEmpty icon="cloud_off" title="Can't load music right now" message={onRepeatError} />
         ) : (
           <div className="sgd-grid">
-            {onRepeat.slice(0, 13).map((track, i) => (
+            {onRepeat.slice(0, 20).map((track, i) => (
               <MediaTile
                 key={track.id}
                 title={track.title}
@@ -316,7 +316,7 @@ export default function DesktopHome() {
               }
             />
             <div className="sgd-grid">
-              {list.slice(0, 6).map((track, i) => (
+              {list.slice(0, 10).map((track, i) => (
                 <MediaTile
                   key={`${category.id}-${track.id}`}
                   title={track.title}

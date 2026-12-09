@@ -190,7 +190,7 @@ export const trending = asyncHandler(async (req, res) => {
 })
 
 export const onRepeat = asyncHandler(async (req, res) => {
-  const limit = Math.min(Number(req.query.limit) || 13, 24)
+  const limit = Math.min(Number(req.query.limit) || 20, 24)
   let tracks = await getOnRepeat(limit)
   if (wantsCovers(req) && tracks.length) {
     tracks = await attachAlbumArt(tracks, { max: limit })
@@ -204,7 +204,7 @@ export const curatedCollection = asyncHandler(async (req, res) => {
     throw ApiError.notFound('Collection not found')
   }
 
-  const limit = Math.min(Number(req.query.limit) || 9, 16)
+  const limit = Math.min(Number(req.query.limit) || 20, 24)
   let tracks = await getCurated(id, limit)
   if (wantsCovers(req) && tracks.length) {
     tracks = await attachAlbumArt(tracks, { max: limit })
