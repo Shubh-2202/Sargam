@@ -17,6 +17,31 @@ function keyFor(track) {
   return `${track?.title || ''}::${track?.artist || ''}`
 }
 
+/**
+ * Some providers occasionally hand back unsorted lines or millisecond times.
+ * Normalize once so every lyrics surface highlights reliably.
+ */
+function normalizeLyrics(lyrics, duration = 0) {
+  if (!lyrics) return lyrics
+  const raw = Array.isArray(lyrics.syncedLyrics) ? lyrics.syncedLyrics : []
+  let lines = raw
+    .map((line) => ({
+      ...line,
+      time: Number(line?.time),
+    }))
+    .filter((line) => Number.isFinite(line.time) && line.time >= 0)
+    .sort((a, b) => a.time - b.time)
+
+  if (lines.length > 0) {
+    const max = lines[lines.length - 1].time
+    if (max > 1000 && duration > 0 && max > duration * 5) {
+      lines = lines.map((line) => ({ ...line, time: line.time / 1000 }))
+    }
+  }
+
+  return { ...lyrics, syncedLyrics: lines }
+}
+
 export function useLyrics(track) {
   const [state, setState] = useState({ status: 'idle', lyrics: null, error: null })
   const mounted = useRef(true)
@@ -41,7 +66,7 @@ export function useLyrics(track) {
     if (!request) {
       request = endpoints
         .lyrics(track.title, track.artist, Math.round(track.duration || 0))
-        .then(({ data }) => data.lyrics || null)
+        .then(({ data }) => normalizeLyrics(data.lyrics || null, track.duration || 0))
         .finally(() => inflight.delete(key))
       inflight.set(key, request)
     }

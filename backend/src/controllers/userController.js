@@ -8,7 +8,7 @@ export const updateProfileSchema = z.object({
   username: z.string().trim().min(3).max(30).optional(),
   email: z.string().trim().toLowerCase().email().optional(),
   country: z.string().trim().max(60).optional(),
-  profileImage: z.string().max(500).optional(),
+  profileImage: z.string().max(2_000_000).optional(),
 })
 
 export const updateSettingsSchema = z.object({

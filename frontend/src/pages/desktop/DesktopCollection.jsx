@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { endpoints } from '../../lib/api'
+import { readImageFile } from '../../lib/image'
 import { useLibraryStore } from '../../store/libraryStore'
 import { usePlayerStore } from '../../store/playerStore'
 import Artwork from '../../components/ui/Artwork'
+import Spinner from '../../components/ui/Spinner'
 import AddSongsModal from '../../components/playlist/AddSongsModal'
 import { SectionHead, TrackListRow, TrackListHead, DesktopEmpty } from '../../components/desktop/DesktopUI'
 
@@ -18,6 +20,9 @@ export default function DesktopCollection({ kind = 'playlist' }) {
   const [error, setError] = useState(null)
   const [addOpen, setAddOpen] = useState(false)
   const [reloadToken, setReloadToken] = useState(0)
+  const [coverBusy, setCoverBusy] = useState(false)
+  const [coverError, setCoverError] = useState('')
+  const coverInputRef = useRef(null)
 
   const likedSongs = useLibraryStore((s) => s.likedSongs)
   const toggleLike = useLibraryStore((s) => s.toggleLike)
@@ -59,6 +64,23 @@ export default function DesktopCollection({ kind = 'playlist' }) {
     playQueue(copy, 0)
   }
 
+  const chooseCover = async (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file || kind !== 'playlist') return
+    setCoverBusy(true)
+    setCoverError('')
+    try {
+      const dataUrl = await readImageFile(file, { max: 512, quality: 0.84 })
+      const { data: payload } = await endpoints.updatePlaylist(id, { artwork: dataUrl })
+      setData(payload.playlist)
+    } catch (err) {
+      setCoverError(err.message || 'Could not update the cover')
+    } finally {
+      setCoverBusy(false)
+    }
+  }
+
   if (loading) {
     return <DesktopEmpty icon="hourglass_top" title="Loading…" />
   }
@@ -75,7 +97,7 @@ export default function DesktopCollection({ kind = 'playlist' }) {
   return (
     <>
       <header style={{ display: 'flex', alignItems: 'flex-end', gap: 24, paddingBottom: 8 }}>
-        <div style={{ width: 192, height: 192, borderRadius: 8, overflow: 'hidden', flexShrink: 0 }}>
+        <div style={{ width: 192, height: 192, borderRadius: 8, overflow: 'hidden', flexShrink: 0, position: 'relative' }}>
           <Artwork
             src={data.artwork}
             mirrors={data.mirrors}
@@ -84,6 +106,41 @@ export default function DesktopCollection({ kind = 'playlist' }) {
             rounded="rounded-none"
             icon={kind === 'album' ? 'album' : 'queue_music'}
           />
+          {kind === 'playlist' && (
+            <>
+              <button
+                type="button"
+                onClick={() => coverInputRef.current?.click()}
+                disabled={coverBusy}
+                style={{
+                  position: 'absolute',
+                  right: 8,
+                  bottom: 8,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 5,
+                  padding: '6px 10px',
+                  borderRadius: 999,
+                  border: '1px solid rgba(255,255,255,0.25)',
+                  background: 'rgba(9,9,9,0.78)',
+                  color: '#fff',
+                  fontSize: 11,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                {coverBusy ? <Spinner light size={14} /> : <span className="material-symbols-outlined" style={{ fontSize: 15 }}>photo_camera</span>}
+                Edit cover
+              </button>
+              <input
+                ref={coverInputRef}
+                type="file"
+                accept="image/*"
+                onChange={chooseCover}
+                style={{ display: 'none' }}
+              />
+            </>
+          )}
         </div>
         <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
           <p className="sgd-hero__label">{kind === 'album' ? 'Album' : 'Playlist'}</p>
@@ -93,6 +150,9 @@ export default function DesktopCollection({ kind = 'playlist' }) {
             {data.description || data.artist ? ' · ' : ''}
             {tracks.length} songs{tracks.length ? ` · ${totalLabel}` : ''}
           </p>
+          {coverError && (
+            <p role="alert" style={{ margin: 0, fontSize: 12, color: '#ff6b6b' }}>{coverError}</p>
+          )}
           <div style={{ display: 'flex', gap: 12, paddingTop: 8, flexWrap: 'wrap' }}>
             {tracks.length > 0 && (
               <>

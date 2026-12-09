@@ -1,6 +1,8 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useAuthStore } from '../store/authStore'
 import { endpoints } from '../lib/api'
+import { readImageFile } from '../lib/image'
+import Spinner from '../components/ui/Spinner'
 import Toggle from '../components/ui/Toggle'
 import Button from '../components/ui/Button'
 import EqualizerControls from '../components/audio/Equalizer'
@@ -30,7 +32,11 @@ export default function Settings() {
   const [saving, setSaving] = useState(false)
   const [displayName, setDisplayName] = useState(user?.displayName || user?.name || '')
   const [country, setCountry] = useState(user?.country || '')
+  const [profileImage, setProfileImage] = useState(user?.profileImage || '')
+  const [uploading, setUploading] = useState(false)
+  const [photoError, setPhotoError] = useState('')
   const [savedNote, setSavedNote] = useState('')
+  const photoInputRef = useRef(null)
 
   const settings = user?.settings || {}
 
@@ -57,13 +63,30 @@ export default function Settings() {
   const saveProfile = async () => {
     setSaving(true)
     try {
-      const { data } = await endpoints.updateProfile({ displayName, country })
+      const { data } = await endpoints.updateProfile({ displayName, country, profileImage })
       setUser(data.user)
       flash('Profile saved')
     } catch {
       /* ignore */
     } finally {
       setSaving(false)
+    }
+  }
+
+  const choosePhoto = async (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    setUploading(true)
+    setPhotoError('')
+    try {
+      const dataUrl = await readImageFile(file, { max: 256, quality: 0.86 })
+      setProfileImage(dataUrl)
+      flash('Photo ready — click Save profile')
+    } catch (err) {
+      setPhotoError(err.message || 'Could not read that image')
+    } finally {
+      setUploading(false)
     }
   }
 
@@ -86,12 +109,92 @@ export default function Settings() {
         <h2 className="font-headline text-headline-md text-on-surface">Account & Profile</h2>
         <div className="rounded-md bg-surface-card p-gutter-lg border border-outline-variant flex flex-col gap-gutter-md">
           <div className="flex items-center gap-gutter-md pb-gutter-md border-b border-outline-variant">
-            <span className="w-16 h-16 rounded-full bg-primary text-on-primary flex items-center justify-center text-headline-lg font-semibold overflow-hidden">
-              {user.profileImage ? <img src={user.profileImage} alt={user.name} className="w-full h-full object-cover" /> : user.initial}
-            </span>
-            <div>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+              <label
+                className="sgd-avatar-edit"
+                style={{
+                  position: 'relative',
+                  width: 64,
+                  height: 64,
+                  borderRadius: '50%',
+                  overflow: 'hidden',
+                  background: 'var(--d-primary)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#fff',
+                  fontWeight: 600,
+                  fontSize: 24,
+                  cursor: 'pointer',
+                  flexShrink: 0,
+                }}
+                title="Upload profile photo"
+              >
+                {profileImage ? (
+                  <img src={profileImage} alt={user.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                ) : (
+                  user.initial
+                )}
+                <span
+                  style={{
+                    position: 'absolute',
+                    inset: 0,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    background: 'rgba(0,0,0,0.45)',
+                    transition: 'opacity 140ms ease',
+                  }}
+                  className="sgd-avatar-overlay"
+                >
+                  {uploading ? (
+                    <Spinner light size={20} />
+                  ) : (
+                    <span className="material-symbols-outlined" style={{ fontSize: 22 }}>photo_camera</span>
+                  )}
+                </span>
+                <input
+                  ref={photoInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={choosePhoto}
+                  style={{ display: 'none' }}
+                />
+              </label>
+              {profileImage && (
+                <button
+                  type="button"
+                  onClick={() => setProfileImage('')}
+                  style={{ border: 0, background: 'none', color: 'var(--d-muted)', fontSize: 11, cursor: 'pointer' }}
+                >
+                  Remove
+                </button>
+              )}
+            </div>
+            <div style={{ minWidth: 0 }}>
               <p className="font-body text-title-lg text-on-surface">{user.name}</p>
               <p className="font-body text-body-md text-on-surface-muted">@{user.username} • {user.email}</p>
+              {photoError ? (
+                <p style={{ margin: '4px 0 0', fontSize: 12, color: '#ff6b6b' }}>{photoError}</p>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => photoInputRef.current?.click()}
+                  disabled={uploading}
+                  style={{
+                    marginTop: 6,
+                    border: 0,
+                    background: 'none',
+                    color: 'var(--d-primary)',
+                    fontSize: 12,
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    padding: 0,
+                  }}
+                >
+                  {uploading ? 'Processing…' : 'Change photo'}
+                </button>
+              )}
             </div>
           </div>
 

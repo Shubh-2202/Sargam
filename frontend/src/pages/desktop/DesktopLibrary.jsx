@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { endpoints } from '../../lib/api'
 import { useLibraryStore } from '../../store/libraryStore'
+import { LIKED_COVER_URL } from '../../lib/artwork'
 import { SectionHead, MediaTile, DesktopEmpty, CardSkeletonGrid } from '../../components/desktop/DesktopUI'
 
 /** Desktop Your Library — real playlists, artists, albums and liked songs. */
@@ -42,8 +43,7 @@ export default function DesktopLibrary() {
           <MediaTile
             title="Liked Songs"
             subtitle={`${likedSongs.length} songs`}
-            artwork={likedSongs[0]?.artwork}
-            mirrors={likedSongs[0]?.mirrors}
+            artwork={LIKED_COVER_URL}
             to="/liked"
           />
         </div>

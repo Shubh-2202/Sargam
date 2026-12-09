@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { useLibraryStore } from '../../store/libraryStore'
+import { LIKED_COVER_URL } from '../../lib/artwork'
 import { useUiStore } from '../../store/uiStore'
 import Artwork from '../ui/Artwork'
 import './desktop.css'
@@ -131,7 +132,13 @@ export default function DesktopSidebar({ playlists = [], onCreatePlaylist }) {
               <span className="material-symbols-outlined" aria-hidden="true">library_music</span>
             </Link>
             <Link to="/liked" className="sgd-nav__item" title="Liked Songs">
-              <span className="material-symbols-outlined" aria-hidden="true">favorite</span>
+              <img
+                src={LIKED_COVER_URL}
+                alt=""
+                width="24"
+                height="24"
+                style={{ width: 24, height: 24, borderRadius: 4, objectFit: 'cover' }}
+              />
             </Link>
           </nav>
         ) : (

@@ -771,7 +771,55 @@
   font-size: 20px;
 }
 
-/* ------------------------------------------------------------- bottom nav */
+/* Staggered mobile entrances */
+@keyframes sgm-enter-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.sgm-section {
+  animation: sgm-enter-up 360ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.sgm-section:nth-of-type(2) { animation-delay: 45ms; }
+.sgm-section:nth-of-type(3) { animation-delay: 90ms; }
+.sgm-section:nth-of-type(4) { animation-delay: 130ms; }
+.sgm-section:nth-of-type(5) { animation-delay: 170ms; }
+.sgm-section:nth-of-type(6) { animation-delay: 210ms; }
+.sgm-section:nth-of-type(7) { animation-delay: 250ms; }
+
+.sgm-carousel > *,
+.sgm-list > * {
+  animation: sgm-enter-up 320ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.sgm-carousel > *:nth-child(2) { animation-delay: 30ms; }
+.sgm-carousel > *:nth-child(3) { animation-delay: 60ms; }
+.sgm-carousel > *:nth-child(4) { animation-delay: 90ms; }
+.sgm-carousel > *:nth-child(5) { animation-delay: 120ms; }
+.sgm-carousel > *:nth-child(6) { animation-delay: 150ms; }
+.sgm-list > *:nth-child(2) { animation-delay: 25ms; }
+.sgm-list > *:nth-child(3) { animation-delay: 50ms; }
+.sgm-list > *:nth-child(4) { animation-delay: 75ms; }
+.sgm-list > *:nth-child(5) { animation-delay: 100ms; }
+.sgm-list > *:nth-child(6) { animation-delay: 125ms; }
+.sgm-list > *:nth-child(7) { animation-delay: 150ms; }
+.sgm-list > *:nth-child(8) { animation-delay: 175ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sgm-section,
+  .sgm-carousel > *,
+  .sgm-list > * {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+  }
+}
 
 .sgm-nav {
   position: fixed;

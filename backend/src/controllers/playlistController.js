@@ -17,7 +17,7 @@ export const updatePlaylistSchema = z.object({
   description: z.string().trim().max(300).optional(),
   privacy: z.enum(['public', 'private']).optional(),
   pinned: z.boolean().optional(),
-  artwork: z.string().max(500).optional(),
+  artwork: z.string().max(2_000_000).optional(),
 })
 
 function publicPlaylist(pl) {

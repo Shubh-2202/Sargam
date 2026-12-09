@@ -4,6 +4,7 @@ import { endpoints } from '../../lib/api'
 import { useLibraryStore } from '../../store/libraryStore'
 import { usePlayerStore } from '../../store/playerStore'
 import Artwork from '../../components/ui/Artwork'
+import { LIKED_COVER_URL } from '../../lib/artwork'
 import { MobilePage, SectionHead, EmptyCard, RowSkeleton } from '../../components/mobile/MobileUI'
 
 const FILTERS = [
@@ -180,11 +181,14 @@ export default function MobileLibrary() {
           {showLiked && (
             <section className="sgm-section">
               <Link to="/liked" className="sgm-row" style={{ background: 'var(--sgm-card)' }}>
-                <span
-                  className="sgm-row__art"
-                  style={{ background: 'var(--sgm-primary)', color: '#fff' }}
-                >
-                  <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>favorite</span>
+                <span className="sgm-row__art">
+                  <Artwork
+                    src={LIKED_COVER_URL}
+                    alt="Liked Songs"
+                    className="w-full h-full"
+                    rounded="rounded-none"
+                    icon="favorite"
+                  />
                 </span>
                 <span className="sgm-row__body">
                   <span className="sgm-row__title">Liked Songs</span>

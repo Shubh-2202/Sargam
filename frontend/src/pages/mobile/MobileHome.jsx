@@ -3,7 +3,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import { endpoints } from '../../lib/api'
 import { greeting } from '../../lib/format'
 import { LIKED_COVER_URL } from '../../lib/artwork'
-import { useOnRepeatFeed, useRecommendedFeed } from '../../lib/onRepeatFeed'
+import { useOnRepeatFeed } from '../../lib/onRepeatFeed'
+import { useForYouFeed } from '../../lib/forYouFeed'
 import { useRotationTick } from '../../lib/useRotationTick'
 import { DISCOVERY_CATEGORIES, fetchCategoryRows } from '../../lib/categories'
 import { useAuthStore } from '../../store/authStore'
@@ -41,7 +42,7 @@ export default function MobileHome() {
   const {
     tracks: recommended,
     loading: recommendedLoading,
-  } = useRecommendedFeed()
+  } = useForYouFeed(12)
   const rotationTick = useRotationTick()
   const [rows, setRows] = useState({})
   const [activeRow, setActiveRow] = useState('all')
@@ -318,7 +319,7 @@ export default function MobileHome() {
         )
       })}
 
-      {/* Recommended for you — curated aesthetic rotation */}
+      {/* Recommended for you — personalized from likes and recent plays */}
       {activeRow === 'all' && (recommendedLoading || recommended.length > 0) && (
         <section className="sgm-section">
           <SectionHead title="Recommended for you" />

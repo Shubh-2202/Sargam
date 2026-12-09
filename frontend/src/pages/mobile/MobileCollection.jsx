@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { endpoints } from '../../lib/api'
+import { readImageFile } from '../../lib/image'
 import { useAuthStore } from '../../store/authStore'
 import { useLibraryStore } from '../../store/libraryStore'
 import { usePlayerStore } from '../../store/playerStore'
 import { secondsToTime } from '../../lib/format'
 import Artwork from '../../components/ui/Artwork'
+import Spinner from '../../components/ui/Spinner'
 import AddSongsModal from '../../components/playlist/AddSongsModal'
 import { MobilePage, TrackRowMobile, RowSkeleton } from '../../components/mobile/MobileUI'
 
@@ -30,6 +32,9 @@ export default function MobileCollection({ kind = 'playlist' }) {
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [saving, setSaving] = useState(false)
   const [addOpen, setAddOpen] = useState(false)
+  const [coverBusy, setCoverBusy] = useState(false)
+  const [coverError, setCoverError] = useState('')
+  const coverInputRef = useRef(null)
 
   const likedSongs = useLibraryStore((s) => s.likedSongs)
   const toggleLike = useLibraryStore((s) => s.toggleLike)
@@ -63,6 +68,23 @@ export default function MobileCollection({ kind = 'playlist' }) {
       .playlist(id)
       .then(({ data: payload }) => setData(payload.playlist))
       .catch(() => {})
+  }
+
+  const chooseCover = async (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file || kind !== 'playlist') return
+    setCoverBusy(true)
+    setCoverError('')
+    try {
+      const dataUrl = await readImageFile(file, { max: 512, quality: 0.84 })
+      const { data: payload } = await endpoints.updatePlaylist(id, { artwork: dataUrl })
+      setData(payload.playlist)
+    } catch (err) {
+      setCoverError(err.message || 'Could not update the cover')
+    } finally {
+      setCoverBusy(false)
+    }
   }
 
   const tracks = data?.tracks || []
@@ -178,7 +200,7 @@ export default function MobileCollection({ kind = 'playlist' }) {
       </header>
 
       <section className="sgm-detail__hero">
-        <div className="sgm-detail__art">
+        <div className="sgm-detail__art" style={{ position: 'relative' }}>
           <Artwork
             src={data.artwork}
             mirrors={data.mirrors}
@@ -187,6 +209,44 @@ export default function MobileCollection({ kind = 'playlist' }) {
             rounded="rounded-none"
             icon={kind === 'album' ? 'album' : 'queue_music'}
           />
+          {kind === 'playlist' && (
+            <>
+              <button
+                type="button"
+                onClick={() => coverInputRef.current?.click()}
+                disabled={coverBusy}
+                aria-label="Change playlist cover"
+                style={{
+                  position: 'absolute',
+                  right: 8,
+                  bottom: 8,
+                  width: 34,
+                  height: 34,
+                  borderRadius: 999,
+                  border: '1px solid rgba(255,255,255,0.28)',
+                  background: 'rgba(9,9,9,0.78)',
+                  color: '#fff',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                }}
+              >
+                {coverBusy ? (
+                  <Spinner light size={16} />
+                ) : (
+                  <span className="material-symbols-outlined" style={{ fontSize: 18 }}>photo_camera</span>
+                )}
+              </button>
+              <input
+                ref={coverInputRef}
+                type="file"
+                accept="image/*"
+                onChange={chooseCover}
+                style={{ display: 'none' }}
+              />
+            </>
+          )}
         </div>
         <h1 className="sgm-detail__title">{data.name}</h1>
         <p className="sgm-detail__meta">
@@ -195,6 +255,11 @@ export default function MobileCollection({ kind = 'playlist' }) {
           {kind === 'album' && data.isAlbum ? ' · Album' : ''}
         </p>
         {data.description && <p className="sgm-detail__desc">{data.description}</p>}
+        {coverError && (
+          <p role="alert" className="sgm-empty__text" style={{ color: 'var(--sgm-danger)', margin: 0 }}>
+            {coverError}
+          </p>
+        )}
 
         <div className="sgm-detail__actions">
           {tracks.length > 0 && (

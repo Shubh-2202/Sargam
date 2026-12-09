@@ -91,6 +91,8 @@ export function parseSynced(synced) {
     })
   }
   return out
+    .filter((line) => Number.isFinite(line.time) && line.time >= 0)
+    .sort((a, b) => a.time - b.time)
 }
 
 function shape(record) {

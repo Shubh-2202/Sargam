@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { endpoints } from '../../lib/api'
+import { readImageFile } from '../../lib/image'
 import { useAuthStore } from '../../store/authStore'
 import { useLibraryStore } from '../../store/libraryStore'
 import { useAudioStore } from '../../store/audioStore'
+import Spinner from '../../components/ui/Spinner'
 import { MobilePage, SectionHead } from '../../components/mobile/MobileUI'
 
 /**
@@ -25,6 +27,8 @@ export default function MobileProfile() {
   const [playlists, setPlaylists] = useState([])
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [photoBusy, setPhotoBusy] = useState(false)
+  const photoInputRef = useRef(null)
 
   useEffect(() => {
     loadLibrary()
@@ -64,6 +68,23 @@ export default function MobileProfile() {
     navigate('/login', { replace: true })
   }
 
+  const choosePhoto = async (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    setPhotoBusy(true)
+    setError('')
+    try {
+      const dataUrl = await readImageFile(file, { max: 256, quality: 0.86 })
+      const { data } = await endpoints.updateProfile({ profileImage: dataUrl })
+      setUser(data.user)
+    } catch (err) {
+      setError(err.message || 'Could not update your photo.')
+    } finally {
+      setPhotoBusy(false)
+    }
+  }
+
   if (!user) {
     return (
       <MobilePage>
@@ -82,8 +103,42 @@ export default function MobileProfile() {
       </header>
 
       <section className="sgm-profile-card">
-        <span className="sgm-profile-card__avatar">
+        <span className="sgm-profile-card__avatar" style={{ position: 'relative' }}>
           {user.profileImage ? <img src={user.profileImage} alt={user.name} /> : user.initial}
+          <button
+            type="button"
+            onClick={() => photoInputRef.current?.click()}
+            disabled={photoBusy}
+            aria-label="Change profile photo"
+            style={{
+              position: 'absolute',
+              right: -2,
+              bottom: -2,
+              width: 26,
+              height: 26,
+              borderRadius: 999,
+              border: '1px solid rgba(255,255,255,0.25)',
+              background: 'var(--sgm-primary)',
+              color: '#fff',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+            }}
+          >
+            {photoBusy ? (
+              <Spinner light size={13} />
+            ) : (
+              <span className="material-symbols-outlined" style={{ fontSize: 15 }}>photo_camera</span>
+            )}
+          </button>
+          <input
+            ref={photoInputRef}
+            type="file"
+            accept="image/*"
+            onChange={choosePhoto}
+            style={{ display: 'none' }}
+          />
         </span>
         <div className="sgm-profile-card__body">
           <h2 className="sgm-profile-card__name">{user.name}</h2>

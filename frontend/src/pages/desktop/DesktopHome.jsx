@@ -5,6 +5,7 @@ import { greeting } from '../../lib/format'
 import { LIKED_COVER_URL } from '../../lib/artwork'
 import { useTrendingFeed } from '../../lib/trendingFeed'
 import { useOnRepeatFeed } from '../../lib/onRepeatFeed'
+import { useForYouFeed } from '../../lib/forYouFeed'
 import { useRotationTick } from '../../lib/useRotationTick'
 import { DISCOVERY_CATEGORIES, fetchCategoryRows } from '../../lib/categories'
 import { useAuthStore } from '../../store/authStore'
@@ -27,6 +28,7 @@ export default function DesktopHome() {
     loading: onRepeatLoading,
     error: onRepeatError,
   } = useOnRepeatFeed()
+  const { tracks: forYou, loading: forYouLoading } = useForYouFeed(12)
   const rotationTick = useRotationTick()
   const [rows, setRows] = useState({})
 
@@ -226,6 +228,32 @@ export default function DesktopHome() {
           </div>
         )}
       </section>
+
+      {/* Personalized picks from likes + recent listening */}
+      {(forYouLoading || forYou.length > 0) && (
+        <section className="sgd-section">
+          <SectionHead title="Recommended for you" />
+          {forYouLoading ? (
+            <CardSkeletonGrid count={6} />
+          ) : (
+            <div className="sgd-grid">
+              {forYou.slice(0, 12).map((track, i) => (
+                <MediaTile
+                  key={`foryou-${track.id}`}
+                  title={track.title}
+                  subtitle={track.artist}
+                  artwork={track.artwork}
+                  mirrors={track.mirrors}
+                  track={track}
+                  tracks={forYou}
+                  index={i}
+                  onPlay={play}
+                />
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
       {/* Popular artists — real followed artists */}
       {followedArtists.length > 0 && (

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import Artwork from '../ui/Artwork'
+import Spinner from '../ui/Spinner'
 import './desktop.css'
 
 /**
@@ -223,9 +224,13 @@ export function DesktopEmpty({ icon = 'music_off', title, message, action }) {
         color: 'var(--d-muted)',
       }}
     >
-      <span className="material-symbols-outlined" style={{ fontSize: 40, opacity: 0.5 }} aria-hidden="true">
-        {icon}
-      </span>
+      {icon === 'hourglass_top' ? (
+        <Spinner size={32} />
+      ) : (
+        <span className="material-symbols-outlined" style={{ fontSize: 40, opacity: 0.5 }} aria-hidden="true">
+          {icon}
+        </span>
+      )}
       <p style={{ margin: 0, fontSize: 16, fontWeight: 600, color: 'var(--d-text)' }}>{title}</p>
       {message && <p style={{ margin: 0, fontSize: 13, maxWidth: '42ch', lineHeight: 1.6 }}>{message}</p>}
       {action}

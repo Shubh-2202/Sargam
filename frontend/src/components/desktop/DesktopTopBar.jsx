@@ -29,29 +29,8 @@ export default function DesktopTopBar() {
 
   return (
     <header className="sgd-topbar">
-      <div className="sgd-topbar__left">
-        <div className="sgd-topbar__nav">
-          <button
-            type="button"
-            className="sgd-topbar__navbtn"
-            onClick={() => navigate(-1)}
-            aria-label="Go back"
-          >
-            <span className="material-symbols-outlined">chevron_left</span>
-          </button>
-          <button
-            type="button"
-            className="sgd-topbar__navbtn"
-            onClick={() => navigate(1)}
-            aria-label="Go forward"
-          >
-            <span className="material-symbols-outlined">chevron_right</span>
-          </button>
-        </div>
-
-        <div style={{ flex: 1, minWidth: 0, maxWidth: 320 }}>
-          <SearchBox placeholder="What do you want to play?" />
-        </div>
+      <div className="sgd-topbar__center">
+        <SearchBox className="sgd-topbar__searchbox" placeholder="What do you want to play?" />
       </div>
 
       <div className="sgd-profile" ref={ref}>

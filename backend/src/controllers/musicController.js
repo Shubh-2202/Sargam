@@ -4,6 +4,7 @@ import { attachAlbumArt } from '../services/itunesArtwork.js'
 import { diversifySearchTracks } from '../services/searchResults.js'
 import { findLyrics } from '../services/lyrics.js'
 import { getCurated, getOnRepeat, isCuratedCollection } from '../services/curated.js'
+import { Library } from '../models/Library.js'
 import { upsertTrack } from '../services/trackCache.js'
 import { ApiError } from '../utils/ApiError.js'
 import { asyncHandler } from '../utils/asyncHandler.js'
@@ -72,6 +73,92 @@ export const related = asyncHandler(async (req, res) => {
   const limit = Math.min(Number(req.query.limit) || 10, 20)
   const tracks = await youtube.related(id, limit)
   res.json({ tracks })
+})
+
+const forYouCache = new Map()
+const FOR_YOU_TTL_MS = 10 * 60 * 1000
+
+/**
+ * Taste-based recommendations: related videos from recently played/liked
+ * tracks plus the user's most frequent artists. Falls back to the curated
+ * recommended pool for new accounts with no history.
+ */
+export const forYou = asyncHandler(async (req, res) => {
+  const limit = Math.min(Number(req.query.limit) || 12, 24)
+  const userId = String(req.user._id)
+  const cached = forYouCache.get(userId)
+  if (cached && Date.now() - cached.at < FOR_YOU_TTL_MS) {
+    return res.json({ tracks: cached.tracks.slice(0, limit), personalized: cached.personalized })
+  }
+
+  const lib = await Library.findOne({ user: req.user._id })
+    .populate('likedTracks')
+    .populate('recentlyPlayed.track')
+    .catch(() => null)
+
+  const liked = (lib?.likedTracks || []).filter(Boolean)
+  const recent = (lib?.recentlyPlayed || [])
+    .map((entry) => entry.track)
+    .filter(Boolean)
+  const seeds = [...recent, ...liked]
+  const excluded = new Set(
+    seeds.map((t) => t.providerId || t.id).filter(Boolean)
+  )
+
+  const artistCounts = new Map()
+  for (const track of seeds) {
+    const artist = String(track.artist || '').trim()
+    if (!artist) continue
+    artistCounts.set(artist, (artistCounts.get(artist) || 0) + 1)
+  }
+  const topArtists = [...artistCounts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .map(([artist]) => artist)
+
+  const youtubeSeeds = seeds
+    .filter((t) => t.provider === 'youtube' && (t.providerId || t.id))
+    .slice(0, 3)
+    .map((t) => t.providerId || t.id)
+
+  const groups = await Promise.all([
+    ...youtubeSeeds.map((id) => youtube.related(id, 8).catch(() => [])),
+    ...topArtists.map((artist) =>
+      youtube.searchMusic(`${artist} songs`, 8).catch(() => [])
+    ),
+  ])
+
+  const scored = new Map()
+  groups.forEach((list, groupIndex) => {
+    list.forEach((track, rank) => {
+      if (!track?.id || excluded.has(track.id)) return
+      const add = 1 / (rank + 1) + (groupIndex < youtubeSeeds.length ? 0.5 : 0)
+      const prev = scored.get(track.id)
+      if (prev) prev.score += add
+      else scored.set(track.id, { track, score: add })
+    })
+  })
+
+  let tracks = [...scored.values()]
+    .sort((a, b) => b.score - a.score)
+    .map((entry) => entry.track)
+    .slice(0, limit)
+
+  if (tracks.length < limit) {
+    const fallback = await getCurated('recommended', Math.max(limit, 9)).catch(() => [])
+    for (const track of fallback) {
+      if (tracks.length >= limit) break
+      if (!track?.id || excluded.has(track.id)) continue
+      if (!tracks.some((t) => t.id === track.id)) tracks.push(track)
+    }
+  }
+
+  const personalized = seeds.length > 0
+  forYouCache.set(userId, { at: Date.now(), tracks, personalized })
+  if (forYouCache.size > 200) {
+    forYouCache.delete(forYouCache.keys().next().value)
+  }
+  res.json({ tracks, personalized })
 })
 
 export const trending = asyncHandler(async (req, res) => {
