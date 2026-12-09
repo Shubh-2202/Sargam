@@ -223,9 +223,42 @@ export const getTrack = asyncHandler(async (req, res) => {
 })
 
 export const getArtist = asyncHandler(async (req, res) => {
+  const id = String(req.params.id || '')
+  const name = String(req.query.name || '').trim()
+  const provider = String(req.query.provider || '').toLowerCase()
+
+  if (provider === 'youtube' || name || /^UC[\w-]+$/.test(id)) {
+    const label = name || id
+    const tracks = await youtube.searchMusic(`${label} songs`, 20).catch(() => [])
+    const norm = (value) =>
+      String(value || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+    const wanted = norm(label)
+    const matching = tracks.filter(
+      (track) =>
+        norm(track.artist).includes(wanted) ||
+        norm(track.title).includes(wanted)
+    )
+    const list = matching.length >= 4 ? matching : tracks
+    if (!list.length) throw ApiError.notFound('Artist not found')
+    return res.json({
+      artist: {
+        id,
+        provider: 'youtube',
+        name: label,
+        artwork: list[0]?.artwork || '',
+        followers: 0,
+      },
+      tracks: list,
+    })
+  }
+
   const [artist, tracks] = await Promise.all([
-    audius.getArtist(req.params.id),
-    audius.getArtistTracks(req.params.id, 20).catch(() => []),
+    audius.getArtist(id),
+    audius.getArtistTracks(id, 20).catch(() => []),
   ])
   if (!artist) throw ApiError.notFound('Artist not found')
   res.json({ artist, tracks })

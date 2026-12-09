@@ -9,6 +9,7 @@ import { secondsToTime } from '../../lib/format'
 import Artwork from '../../components/ui/Artwork'
 import Spinner from '../../components/ui/Spinner'
 import AddSongsModal from '../../components/playlist/AddSongsModal'
+import CoverThemesModal from '../../components/playlist/CoverThemesModal'
 import { MobilePage, TrackRowMobile, RowSkeleton } from '../../components/mobile/MobileUI'
 
 /**
@@ -34,6 +35,7 @@ export default function MobileCollection({ kind = 'playlist' }) {
   const [addOpen, setAddOpen] = useState(false)
   const [coverBusy, setCoverBusy] = useState(false)
   const [coverError, setCoverError] = useState('')
+  const [themesOpen, setThemesOpen] = useState(false)
   const coverInputRef = useRef(null)
 
   const likedSongs = useLibraryStore((s) => s.likedSongs)
@@ -80,6 +82,20 @@ export default function MobileCollection({ kind = 'playlist' }) {
       const dataUrl = await readImageFile(file, { max: 512, quality: 0.84 })
       const { data: payload } = await endpoints.updatePlaylist(id, { artwork: dataUrl })
       setData(payload.playlist)
+    } catch (err) {
+      setCoverError(err.message || 'Could not update the cover')
+    } finally {
+      setCoverBusy(false)
+    }
+  }
+
+  const applyTheme = async (artwork) => {
+    setCoverBusy(true)
+    setCoverError('')
+    try {
+      const { data: payload } = await endpoints.updatePlaylist(id, { artwork })
+      setData(payload.playlist)
+      setThemesOpen(false)
     } catch (err) {
       setCoverError(err.message || 'Could not update the cover')
     } finally {
@@ -382,6 +398,14 @@ export default function MobileCollection({ kind = 'playlist' }) {
             <button
               type="button"
               className="sgm-sheet__row"
+              onClick={() => { setMenuOpen(false); setThemesOpen(true) }}
+            >
+              <span className="material-symbols-outlined">palette</span>
+              Cover themes
+            </button>
+            <button
+              type="button"
+              className="sgm-sheet__row"
               onClick={() => { setMenuOpen(false); setAddOpen(true) }}
             >
               <span className="material-symbols-outlined">add</span>
@@ -456,13 +480,22 @@ export default function MobileCollection({ kind = 'playlist' }) {
         </div>
       )}
       {kind === 'playlist' && (
-        <AddSongsModal
-          open={addOpen}
-          playlistId={data.id}
-          playlistName={data.name}
-          onClose={() => setAddOpen(false)}
-          onAdded={refresh}
-        />
+        <>
+          <AddSongsModal
+            open={addOpen}
+            playlistId={data.id}
+            playlistName={data.name}
+            onClose={() => setAddOpen(false)}
+            onAdded={refresh}
+          />
+          <CoverThemesModal
+            open={themesOpen}
+            current={data.artwork}
+            busy={coverBusy}
+            onClose={() => setThemesOpen(false)}
+            onSelect={applyTheme}
+          />
+        </>
       )}
     </MobilePage>
   )

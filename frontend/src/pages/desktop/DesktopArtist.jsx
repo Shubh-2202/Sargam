@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useParams, useSearchParams } from 'react-router-dom'
 import { endpoints } from '../../lib/api'
 import { formatCount } from '../../lib/format'
 import { useLibraryStore } from '../../store/libraryStore'
@@ -10,6 +10,9 @@ import { SectionHead, TrackListRow, TrackListHead, DesktopEmpty } from '../../co
 /** Desktop artist page — banner, popular tracks, follow button. */
 export default function DesktopArtist() {
   const { id } = useParams()
+  const [params] = useSearchParams()
+  const name = params.get('name') || ''
+  const provider = params.get('provider') || ''
   const [data, setData] = useState({ artist: null, tracks: [] })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -27,7 +30,7 @@ export default function DesktopArtist() {
     setLoading(true)
     setError(null)
     endpoints
-      .artist(id)
+      .artist(id, { name, provider })
       .then(({ data: payload }) => {
         if (alive) setData(payload)
       })
@@ -40,7 +43,7 @@ export default function DesktopArtist() {
     return () => {
       alive = false
     }
-  }, [id])
+  }, [id, name, provider])
 
   if (loading) return <DesktopEmpty icon="hourglass_top" title="Loading artist" />
   if (error) return <DesktopEmpty icon="error" title="Could not load artist" message={error} />

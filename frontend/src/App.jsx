@@ -19,6 +19,7 @@ import MobileLibrary from './pages/mobile/MobileLibrary'
 import MobileProfile from './pages/mobile/MobileProfile'
 import MobileQueue from './pages/mobile/MobileQueue'
 import MobileCollection from './pages/mobile/MobileCollection'
+import MobileGenre from './pages/mobile/MobileGenre'
 import MobileArtist from './pages/mobile/MobileArtist'
 import MobileLikedSongs from './pages/mobile/MobileLikedSongs'
 import MobileSettings from './pages/mobile/MobileSettings'
@@ -28,6 +29,7 @@ import DesktopSearch from './pages/desktop/DesktopSearch'
 import DesktopLibrary from './pages/desktop/DesktopLibrary'
 import DesktopLikedSongs from './pages/desktop/DesktopLikedSongs'
 import DesktopCollection from './pages/desktop/DesktopCollection'
+import DesktopGenre from './pages/desktop/DesktopGenre'
 import DesktopArtist from './pages/desktop/DesktopArtist'
 import DesktopTrending from './pages/desktop/DesktopTrending'
 
@@ -114,6 +116,10 @@ export default function App() {
         />
         <Route path="/explore" element={<DesktopTrending />} />
         <Route path="/trending" element={<DesktopTrending />} />
+        <Route
+          path="/genre/:id"
+          element={<ResponsivePage mobile={MobileGenre} desktop={DesktopGenre} />}
+        />
         <Route
           path="/library"
           element={<ResponsivePage mobile={MobileLibrary} desktop={DesktopLibrary} />}

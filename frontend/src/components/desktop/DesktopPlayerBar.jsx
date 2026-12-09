@@ -7,6 +7,7 @@ import { artistHref } from '../../lib/artist'
 import Artwork from '../ui/Artwork'
 import Spinner from '../ui/Spinner'
 import AddToPlaylist from '../player/AddToPlaylist'
+import PlayerStickers from '../player/PlayerStickers'
 import ProgressBar from '../player/ProgressBar'
 import './desktop.css'
 
@@ -48,6 +49,7 @@ export default function DesktopPlayerBar() {
 
   return (
     <footer className="sgd-player" aria-label="Music player">
+      <PlayerStickers />
       {/* LEFT — track */}
       <div className="sgd-player__left">
         {current ? (

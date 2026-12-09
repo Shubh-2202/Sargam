@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { endpoints } from '../lib/api'
+import { languageOf } from '../lib/language'
 import { youtubeEngine } from '../lib/youtubeEngine'
 import { ensureEqIfEnabled, setEqElement } from '../lib/equalizer'
 
@@ -132,15 +133,29 @@ export const usePlayerStore = create((set, get) => ({
     if (epoch === currentEpoch()) updateMediaSession(track)
   },
 
-  playQueue(tracks, startIndex = 0) {
-    const queue = Array.isArray(tracks) ? tracks.filter(Boolean) : []
+  playQueue(tracks, startIndex = 0, options = {}) {
+    let queue = Array.isArray(tracks) ? tracks.filter(Boolean) : []
     if (queue.length === 0) return
-    const idx = Math.max(0, Math.min(startIndex, queue.length - 1))
+    let idx = Math.max(0, Math.min(startIndex, queue.length - 1))
+
+    if (options.matchLanguage && queue.length > 1) {
+      const selected = queue[idx]
+      const lang = languageOf(selected)
+      const same = queue.filter((track) => languageOf(track) === lang)
+      if (same.length >= 2 && same.length < queue.length) {
+        const nextIndex = same.indexOf(selected)
+        queue = same
+        idx = nextIndex >= 0 ? nextIndex : 0
+      }
+    }
+
     set({ queue, index: idx, loadingTrack: true })
     get()._load(queue[idx])
-    // A single track would otherwise have nowhere to go on Next. Expand it with
-    // related tracks immediately so the queue always has a different song.
-    if (queue.length === 1) get().autoplaySimilar(false, true)
+    // Single tracks and language-filtered queues need related tracks to have a
+    // useful Next/Prev list instead of one or two songs.
+    if (queue.length === 1 || (options.matchLanguage && queue.length < 7)) {
+      get().autoplaySimilar(false, true)
+    }
   },
 
   playTrack(track, tracks = null, startIndex = 0) {
@@ -265,7 +280,12 @@ export const usePlayerStore = create((set, get) => ({
           .trim()
       const seenTitles = new Set(latest.queue.map((t) => norm(t.title)))
       const currentTitle = norm(current.title)
-      const fresh = candidates
+      const currentLanguage = languageOf(current)
+      const sameLanguageCandidates = candidates.filter(
+        (track) => languageOf(track) === currentLanguage
+      )
+      const pool = sameLanguageCandidates.length ? sameLanguageCandidates : candidates
+      const fresh = pool
         .filter(
           (t) =>
             t &&

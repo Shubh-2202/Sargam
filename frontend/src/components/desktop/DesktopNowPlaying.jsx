@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { usePlayerStore } from '../../store/playerStore'
 import { useLibraryStore } from '../../store/libraryStore'
 import { useUiStore } from '../../store/uiStore'
 import { secondsToTime } from '../../lib/format'
+import { artistHref } from '../../lib/artist'
 import { useLyrics, activeLineIndex } from '../../lib/useLyrics'
 import Artwork from '../ui/Artwork'
 import './desktop.css'
@@ -207,6 +208,7 @@ export default function DesktopNowPlaying() {
 
   const isLiked = current ? likedSongs.some((t) => t.id === current.id) : false
   const upNext = index >= 0 ? queue.slice(index + 1) : []
+  const visibleUpNext = upNext.slice(0, 7)
 
   if (collapsed) {
     return (
@@ -289,10 +291,17 @@ export default function DesktopNowPlaying() {
             {/* Live, seekable progress of the real playback */}
             <PanelScrubber currentTime={currentTime} duration={duration} onSeek={seek} />
 
-            <div className="sgd-np__card">
+            <Link
+              to={artistHref(current)}
+              className="sgd-np__card sgd-np__card--link"
+              aria-label={`Open ${current.artist || 'artist'} profile`}
+            >
               <p className="sgd-np__label">Artist</p>
-              <p className="sgd-np__value">{current.artist}</p>
-            </div>
+              <p className="sgd-np__value">{current.artist || 'Unknown artist'}</p>
+              <span className="material-symbols-outlined sgd-np__card-arrow" aria-hidden="true">
+                chevron_right
+              </span>
+            </Link>
 
             {current.album && (
               <div className="sgd-np__card">
@@ -308,18 +317,25 @@ export default function DesktopNowPlaying() {
             {/* Next in queue — real upcoming tracks */}
             <section className="sgd-np__block" aria-label="Next in queue">
               <p className="sgd-np__label" style={{ marginBottom: 8 }}>
-                Next in queue {upNext.length > 0 && `· ${upNext.length}`}
+                Next in queue {visibleUpNext.length > 0 && `· ${visibleUpNext.length}`}
               </p>
-              {upNext.length === 0 ? (
+              {visibleUpNext.length === 0 ? (
                 <p className="sgd-np__hint">Nothing queued after this track.</p>
               ) : (
                 <div className="sgd-np__queue">
-                  {upNext.map((track, i) => (
-                    <button
+                  {visibleUpNext.map((track, i) => (
+                    <div
                       key={`${track.id}-${i}`}
-                      type="button"
                       className="sgd-np__queue-row"
+                      role="button"
+                      tabIndex={0}
                       onClick={() => playQueue(queue, index + 1 + i)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault()
+                          playQueue(queue, index + 1 + i)
+                        }
+                      }}
                       aria-label={`Play ${track.title}`}
                     >
                       <span className="sgd-np__queue-art">
@@ -333,12 +349,18 @@ export default function DesktopNowPlaying() {
                       </span>
                       <span className="sgd-np__queue-body">
                         <p className="sgd-np__queue-title">{track.title}</p>
-                        <p className="sgd-np__queue-sub">{track.artist}</p>
+                        <Link
+                          to={artistHref(track)}
+                          className="sgd-np__queue-sub sgd-np__queue-artist"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {track.artist || 'Unknown artist'}
+                        </Link>
                       </span>
                       {track.duration ? (
                         <span className="sgd-np__queue-time">{secondsToTime(track.duration)}</span>
                       ) : null}
-                    </button>
+                    </div>
                   ))}
                 </div>
               )}

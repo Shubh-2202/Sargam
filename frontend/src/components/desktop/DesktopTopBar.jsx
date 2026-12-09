@@ -30,7 +30,11 @@ export default function DesktopTopBar() {
   return (
     <header className="sgd-topbar">
       <div className="sgd-topbar__center">
-        <SearchBox className="sgd-topbar__searchbox" placeholder="What do you want to play?" />
+        <SearchBox
+          className="sgd-topbar__searchbox"
+          placeholder="Search songs, artists, albums…"
+          shortcut
+        />
       </div>
 
       <div className="sgd-profile" ref={ref}>

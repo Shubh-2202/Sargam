@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { endpoints } from '../../lib/api'
 import { formatCount, secondsToTime } from '../../lib/format'
 import { useLibraryStore } from '../../store/libraryStore'
@@ -10,6 +10,9 @@ import { MobilePage, TrackRowMobile, RowSkeleton } from '../../components/mobile
 /** Mobile artist profile — real Audius artist data plus the user's library. */
 export default function MobileArtist() {
   const { id } = useParams()
+  const [params] = useSearchParams()
+  const name = params.get('name') || ''
+  const provider = params.get('provider') || ''
   const navigate = useNavigate()
   const [data, setData] = useState({ artist: null, tracks: [] })
   const [loading, setLoading] = useState(true)
@@ -34,7 +37,7 @@ export default function MobileArtist() {
     setLoading(true)
     setError('')
     endpoints
-      .artist(id)
+      .artist(id, { name, provider })
       .then(({ data: payload }) => {
         if (alive) setData(payload)
       })
@@ -47,7 +50,7 @@ export default function MobileArtist() {
     return () => {
       alive = false
     }
-  }, [id])
+  }, [id, name, provider])
 
   const { artist, tracks } = data
 

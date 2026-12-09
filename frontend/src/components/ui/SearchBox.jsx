@@ -18,6 +18,7 @@ export default function SearchBox({
   autoFocus = false,
   placeholder = 'What do you want to play?',
   className = '',
+  shortcut = false,
 }) {
   const navigate = useNavigate()
   const [term, setTerm] = useState('')
@@ -34,6 +35,19 @@ export default function SearchBox({
   const playTrackWithRelated = usePlayerStore((s) => s.playTrackWithRelated)
 
   const debouncedTerm = useDebounced(term.trim(), 250)
+
+  useEffect(() => {
+    if (!shortcut) return
+    const onKey = (e) => {
+      if ((e.metaKey || e.ctrlKey) && String(e.key).toLowerCase() === 'k') {
+        e.preventDefault()
+        inputRef.current?.focus()
+        setOpen(true)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [shortcut])
 
   useEffect(() => {
     if (debouncedTerm.length < 2) {
@@ -133,8 +147,12 @@ export default function SearchBox({
           onKeyDown={onKeyDown}
           placeholder={placeholder}
           aria-label="Search songs, artists, albums, or playlists"
+          style={shortcut ? { paddingRight: 58 } : undefined}
           className="w-full rounded-full bg-surface-card border border-outline pl-10 pr-gutter-md py-gutter-xs text-body-md text-on-surface placeholder-on-surface-muted focus:border-on-surface focus:outline-none"
         />
+        {shortcut && (
+          <kbd className="sg-search-kbd" aria-hidden="true">⌘ K</kbd>
+        )}
       </form>
 
       {open && (showHistory ? history.length > 0 : results.length > 0 || loading) && (

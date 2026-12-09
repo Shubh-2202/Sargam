@@ -75,7 +75,7 @@ export default function MobileHome() {
 
   const play = (track, tracks, index) => {
     if (!track) return
-    playQueue(tracks && tracks.length ? tracks : [track], index ?? 0)
+    playQueue(tracks && tracks.length ? tracks : [track], index ?? 0, { matchLanguage: true })
   }
 
   const shortcuts = useMemo(
@@ -248,7 +248,14 @@ export default function MobileHome() {
 
           {/* On Repeat — curated aesthetic/gen-Z tracks */}
           <section className="sgm-section">
-            <SectionHead title="On Repeat" />
+            <SectionHead
+              title="On Repeat"
+              action={
+                <button type="button" className="sgm-section__cta" onClick={() => navigate('/genre/on-repeat')}>
+                  Show all
+                </button>
+              }
+            />
             {onRepeatLoading ? (
               <RowSkeleton count={3} />
             ) : onRepeatError ? (
@@ -290,7 +297,7 @@ export default function MobileHome() {
                 <button
                   type="button"
                   className="sgm-section__cta"
-                  onClick={() => navigate(`/search?q=${encodeURIComponent(category?.query || '')}`)}
+                  onClick={() => navigate(`/genre/${id}`)}
                 >
                   Show all
                 </button>
@@ -361,7 +368,7 @@ export default function MobileHome() {
                   key={id}
                   type="button"
                   className="sgm-browse__tile"
-                  onClick={() => navigate(`/search?q=${encodeURIComponent(category?.query || '')}`)}
+                  onClick={() => navigate(`/genre/${id}`)}
                 >
                   <span className="sgm-browse__name">{category?.title || id}</span>
                   {first ? (

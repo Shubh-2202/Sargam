@@ -52,7 +52,7 @@ export const endpoints = {
   onRepeat: (params) => api.get('/music/on-repeat', { params }),
   curated: (id, params) => api.get(`/music/curated/${id}`, { params }),
   track: (id, provider = 'youtube') => api.get(`/music/track/${id}`, { params: { provider } }),
-  artist: (id) => api.get(`/music/artist/${id}`),
+  artist: (id, params = {}) => api.get(`/music/artist/${id}`, { params }),
   playlistMeta: (id) => api.get(`/music/playlist/${id}`),
   streamUrl: (id) => `${baseURL}/music/stream/${id}`,
   // Lyrics are looked up by title/artist (no provider exposes them per id).

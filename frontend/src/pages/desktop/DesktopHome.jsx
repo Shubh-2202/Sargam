@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { endpoints } from '../../lib/api'
 import { greeting } from '../../lib/format'
 import { LIKED_COVER_URL } from '../../lib/artwork'
+import { artistHref } from '../../lib/artist'
 import { useTrendingFeed } from '../../lib/trendingFeed'
 import { useOnRepeatFeed } from '../../lib/onRepeatFeed'
 import { useForYouFeed } from '../../lib/forYouFeed'
@@ -56,7 +57,7 @@ export default function DesktopHome() {
 
   const play = (track, tracks, index) => {
     if (!track) return
-    playQueue(tracks && tracks.length ? tracks : [track], index ?? 0)
+    playQueue(tracks && tracks.length ? tracks : [track], index ?? 0, { matchLanguage: true })
   }
 
   // Hero uses the first trending track as a real featured release.
@@ -129,7 +130,7 @@ export default function DesktopHome() {
               <button
                 type="button"
                 className="sgd-btn sgd-btn--secondary"
-                onClick={() => navigate(`/artist/${hero.artistId || ''}`)}
+                onClick={() => navigate(artistHref(hero))}
               >
                 View artist
               </button>
@@ -201,7 +202,7 @@ export default function DesktopHome() {
         <SectionHead
           title="On Repeat"
           action={
-            <button type="button" className="sgd-section__cta" onClick={() => navigate('/explore')}>
+            <button type="button" className="sgd-section__cta" onClick={() => navigate('/genre/on-repeat')}>
               Show all
             </button>
           }
@@ -290,7 +291,7 @@ export default function DesktopHome() {
                   subtitle={`${rows[category.id].length} songs`}
                   artwork={first?.artwork}
                   mirrors={first?.mirrors}
-                  to={`/search?q=${encodeURIComponent(category.query)}`}
+                  to={`/genre/${category.id}`}
                 />
               )
             })}
@@ -309,7 +310,7 @@ export default function DesktopHome() {
                 <button
                   type="button"
                   className="sgd-section__cta"
-                  onClick={() => navigate(`/search?q=${encodeURIComponent(category.query)}`)}
+                  onClick={() => navigate(`/genre/${category.id}`)}
                 >
                   Show all
                 </button>

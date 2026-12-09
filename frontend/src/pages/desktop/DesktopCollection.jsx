@@ -7,6 +7,7 @@ import { usePlayerStore } from '../../store/playerStore'
 import Artwork from '../../components/ui/Artwork'
 import Spinner from '../../components/ui/Spinner'
 import AddSongsModal from '../../components/playlist/AddSongsModal'
+import CoverThemesModal from '../../components/playlist/CoverThemesModal'
 import { SectionHead, TrackListRow, TrackListHead, DesktopEmpty } from '../../components/desktop/DesktopUI'
 
 /**
@@ -22,6 +23,7 @@ export default function DesktopCollection({ kind = 'playlist' }) {
   const [reloadToken, setReloadToken] = useState(0)
   const [coverBusy, setCoverBusy] = useState(false)
   const [coverError, setCoverError] = useState('')
+  const [themesOpen, setThemesOpen] = useState(false)
   const coverInputRef = useRef(null)
 
   const likedSongs = useLibraryStore((s) => s.likedSongs)
@@ -74,6 +76,20 @@ export default function DesktopCollection({ kind = 'playlist' }) {
       const dataUrl = await readImageFile(file, { max: 512, quality: 0.84 })
       const { data: payload } = await endpoints.updatePlaylist(id, { artwork: dataUrl })
       setData(payload.playlist)
+    } catch (err) {
+      setCoverError(err.message || 'Could not update the cover')
+    } finally {
+      setCoverBusy(false)
+    }
+  }
+
+  const applyTheme = async (artwork) => {
+    setCoverBusy(true)
+    setCoverError('')
+    try {
+      const { data: payload } = await endpoints.updatePlaylist(id, { artwork })
+      setData(payload.playlist)
+      setThemesOpen(false)
     } catch (err) {
       setCoverError(err.message || 'Could not update the cover')
     } finally {
@@ -167,10 +183,16 @@ export default function DesktopCollection({ kind = 'playlist' }) {
               </>
             )}
             {kind === 'playlist' && (
-              <button type="button" className="sgd-btn sgd-btn--secondary" onClick={() => setAddOpen(true)}>
-                <span className="material-symbols-outlined" aria-hidden="true">playlist_add</span>
-                Add songs
-              </button>
+              <>
+                <button type="button" className="sgd-btn sgd-btn--secondary" onClick={() => setThemesOpen(true)}>
+                  <span className="material-symbols-outlined" aria-hidden="true">palette</span>
+                  Cover themes
+                </button>
+                <button type="button" className="sgd-btn sgd-btn--secondary" onClick={() => setAddOpen(true)}>
+                  <span className="material-symbols-outlined" aria-hidden="true">playlist_add</span>
+                  Add songs
+                </button>
+              </>
             )}
           </div>
         </div>
@@ -205,13 +227,22 @@ export default function DesktopCollection({ kind = 'playlist' }) {
       )}
 
       {kind === 'playlist' && (
-        <AddSongsModal
-          open={addOpen}
-          playlistId={data.id}
-          playlistName={data.name}
-          onClose={() => setAddOpen(false)}
-          onAdded={() => setReloadToken((v) => v + 1)}
-        />
+        <>
+          <AddSongsModal
+            open={addOpen}
+            playlistId={data.id}
+            playlistName={data.name}
+            onClose={() => setAddOpen(false)}
+            onAdded={() => setReloadToken((v) => v + 1)}
+          />
+          <CoverThemesModal
+            open={themesOpen}
+            current={data.artwork}
+            busy={coverBusy}
+            onClose={() => setThemesOpen(false)}
+            onSelect={applyTheme}
+          />
+        </>
       )}
     </>
   )

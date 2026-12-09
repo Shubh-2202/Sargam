@@ -20,7 +20,7 @@ export default function DesktopTrending() {
 
   const play = (track, list, index) => {
     if (!track) return
-    playQueue(list && list.length ? list : [track], index ?? 0)
+    playQueue(list && list.length ? list : [track], index ?? 0, { matchLanguage: true })
   }
 
   useEffect(() => {
