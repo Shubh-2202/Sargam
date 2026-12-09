@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { usePlayerStore } from '../../store/playerStore'
 import { useLibraryStore } from '../../store/libraryStore'
 import { useUiStore } from '../../store/uiStore'
@@ -216,6 +216,14 @@ export default function MobileNowPlaying() {
               </span>
             </button>
           </div>
+
+          <Link to={artistHref(current)} className="sgm-np__artistcard">
+            <span className="sgm-np__artistcard-label">Artist</span>
+            <span className="sgm-np__artistcard-name">{current.artist || 'Unknown artist'}</span>
+            <span className="material-symbols-outlined sgm-np__artistcard-arrow" aria-hidden="true">
+              chevron_right
+            </span>
+          </Link>
 
           <MobileLyrics track={current} currentTime={currentTime} />
 

@@ -11,6 +11,7 @@ import {
 import { useAuthStore } from './authStore'
 
 export const EQ_PRESETS = {
+  rnb: { label: 'RnB', gains: [5, 3, -1, 0, 2, 4] },
   flat: { label: 'Flat', gains: [0, 0, 0, 0, 0, 0] },
   bass: { label: 'Bass Boost', gains: [8, 6, 2, 0, 0, 0] },
   treble: { label: 'Treble Boost', gains: [0, 0, 0, 3, 6, 8] },

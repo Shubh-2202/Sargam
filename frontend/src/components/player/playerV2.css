@@ -228,11 +228,27 @@
   margin: 0;
 }
 
+/* Album + identity sit side-by-side, as in the reference player. */
+.sgp-identity {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.sgp-identity .sgp-meta {
+  flex: 1;
+  min-width: 0;
+  padding-left: 20px;
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
+}
+
 /* Album artwork — scales with viewport, capped so the whole player fits */
 .sgp-art {
   position: relative;
-  width: clamp(240px, 32vh, 340px);
-  height: clamp(240px, 32vh, 340px);
+  width: clamp(170px, 22vh, 230px);
+  height: clamp(170px, 22vh, 230px);
   max-width: 78vw;
   aspect-ratio: 1 / 1;
   border-radius: 16px;
@@ -240,7 +256,7 @@
   border: 1px solid rgba(39, 39, 42, 0.8);
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.75);
   cursor: pointer;
-  flex-shrink: 1;
+  flex-shrink: 0;
 }
 
 .sgp-art__img,

@@ -1,13 +1,12 @@
-import { useId } from 'react'
+import { useId, useRef } from 'react'
 import { EQ_FREQUENCIES } from '../../lib/equalizer'
 import { EQ_PRESETS, useAudioStore } from '../../store/audioStore'
 
-const BAND_LABELS = ['60Hz', '150Hz', '400Hz', '1KHz', '2.4K', '15KHz']
-
-const GRAPH_W = 300
-const GRAPH_H = 104
-const PAD_X = 10
-const PAD_Y = 8
+const BAND_LABELS = ['60Hz', '150Hz', '400Hz', '1KHz', '2.4KHz', '15KHz']
+const GRAPH_W = 600
+const GRAPH_H = 220
+const PAD_X = 22
+const PAD_Y = 18
 const MID_Y = GRAPH_H / 2
 const AMP_Y = MID_Y - PAD_Y
 
@@ -36,52 +35,99 @@ function responsePath(gains) {
   return { d, points }
 }
 
-function ResponseGraph({ gains, enabled }) {
+function ResponseGraph({ gains, enabled, onGain }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
+  const svgRef = useRef(null)
+  const dragging = useRef(false)
   const { d, points } = responsePath(gains)
   const area = `${d} L ${points[points.length - 1].x} ${GRAPH_H} L ${points[0].x} ${GRAPH_H} Z`
+
+  const applyPointer = (e) => {
+    if (!enabled || !svgRef.current) return
+    const rect = svgRef.current.getBoundingClientRect()
+    if (!rect.width || !rect.height) return
+    const x = ((e.clientX - rect.left) / rect.width) * GRAPH_W
+    const y = ((e.clientY - rect.top) / rect.height) * GRAPH_H
+    const step = (GRAPH_W - PAD_X * 2) / (EQ_FREQUENCIES.length - 1)
+    const index = Math.max(
+      0,
+      Math.min(EQ_FREQUENCIES.length - 1, Math.round((x - PAD_X) / step))
+    )
+    const gain = Math.max(
+      -12,
+      Math.min(12, Math.round(((MID_Y - y) / AMP_Y) * 12))
+    )
+    onGain(index, gain)
+  }
 
   return (
     <div className={`sgm-eq__graphwrap ${enabled ? '' : 'is-disabled'}`}>
       <div className="sgm-eq__axis" aria-hidden="true">
-        <span>+12</span>
+        <span>+12dB</span>
         <span>0</span>
-        <span>-12</span>
+        <span>-12dB</span>
       </div>
       <div className="sgm-eq__graphcol">
         <svg
+          ref={svgRef}
           className="sgm-eq__graph"
           viewBox={`0 0 ${GRAPH_W} ${GRAPH_H}`}
           preserveAspectRatio="none"
-          role="img"
-          aria-label="Equalizer frequency response"
+          role="application"
+          aria-label="Equalizer response. Drag points vertically to adjust."
+          onPointerDown={(e) => {
+            if (!enabled) return
+            e.currentTarget.setPointerCapture?.(e.pointerId)
+            dragging.current = true
+            applyPointer(e)
+          }}
+          onPointerMove={(e) => {
+            if (dragging.current) applyPointer(e)
+          }}
+          onPointerUp={(e) => {
+            dragging.current = false
+            applyPointer(e)
+          }}
+          onPointerCancel={() => {
+            dragging.current = false
+          }}
         >
           <defs>
             <linearGradient id={`eqfill-${uid}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#E50914" stopOpacity="0.38" />
-              <stop offset="100%" stopColor="#E50914" stopOpacity="0" />
+              <stop offset="0%" stopColor="#E50914" stopOpacity="0.62" />
+              <stop offset="100%" stopColor="#E50914" stopOpacity="0.06" />
             </linearGradient>
           </defs>
 
+          {[0, MID_Y, GRAPH_H].map((y) => (
+            <line
+              key={y}
+              x1="0"
+              y1={y}
+              x2={GRAPH_W}
+              y2={y}
+              stroke="#2b2b2b"
+              strokeWidth="1"
+            />
+          ))}
           {points.map((point, i) => (
             <line
               key={EQ_FREQUENCIES[i]}
               x1={point.x}
-              y1={PAD_Y}
+              y1={0}
               x2={point.x}
-              y2={GRAPH_H - 2}
-              stroke="#313030"
+              y2={GRAPH_H}
+              stroke="#2b2b2b"
               strokeWidth="1"
             />
           ))}
-          <line x1="0" y1={MID_Y} x2={GRAPH_W} y2={MID_Y} stroke="#3a3a3a" strokeWidth="1" />
 
           <path d={area} fill={`url(#eqfill-${uid})`} />
           <path
             d={d}
             fill="none"
-            stroke="#E50914"
-            strokeWidth="2.6"
+            stroke="#ffffff"
+            strokeWidth="3"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
@@ -90,9 +136,9 @@ function ResponseGraph({ gains, enabled }) {
               key={EQ_FREQUENCIES[i]}
               cx={point.x}
               cy={point.y}
-              r="4"
-              fill="#FFFFFF"
-              stroke="#E50914"
+              r="5"
+              fill="#ffffff"
+              stroke="rgba(229,9,20,0.9)"
               strokeWidth="2"
             />
           ))}
@@ -108,9 +154,8 @@ function ResponseGraph({ gains, enabled }) {
 }
 
 /**
- * Six-band equalizer with presets and a live response graph. Works on both
- * mobile and desktop — the styles are self-contained (`.sgm-eq`) and use the
- * SARGAM palette, so the control looks identical wherever it is mounted.
+ * Six-band equalizer with presets and a draggable response curve. Used on both
+ * desktop Settings and mobile Settings with the same red SARGAM theme.
  */
 export default function EqualizerControls({ compact = false }) {
   const enabled = useAudioStore((s) => s.enabled)
@@ -121,15 +166,12 @@ export default function EqualizerControls({ compact = false }) {
   const applyPreset = useAudioStore((s) => s.applyPreset)
   const reset = useAudioStore((s) => s.reset)
 
+  const presetValue = EQ_PRESETS[preset] ? preset : 'manual'
+
   return (
     <div className={`sgm-eq ${compact ? 'sgm-eq--compact' : ''}`}>
       <div className="sgm-eq__head">
-        <div className="sgm-eq__head-text">
-          <span className="sgm-eq__title">Equalizer</span>
-          <span className="sgm-eq__hint">
-            {enabled ? 'Active · 6-band' : 'Off · tap to enable'}
-          </span>
-        </div>
+        <span className="sgm-eq__title">Equalizer</span>
         <button
           type="button"
           role="switch"
@@ -140,65 +182,35 @@ export default function EqualizerControls({ compact = false }) {
         />
       </div>
 
-      <div className="sgm-eq__presets" role="group" aria-label="Equalizer presets">
-        {Object.entries(EQ_PRESETS).map(([key, value]) => (
-          <button
-            key={key}
-            type="button"
-            className="sgm-pill sgm-eq__preset"
-            aria-pressed={preset === key}
-            onClick={() => applyPreset(key)}
-          >
-            {value.label}
-          </button>
-        ))}
-        {preset === 'manual' && (
-          <span
-            className="sgm-pill sgm-eq__preset sgm-eq__preset--status"
-            aria-current="true"
-          >
-            Custom
-          </span>
-        )}
+      <div className="sgm-eq__presetrow">
+        <span className="sgm-eq__presetlabel">Presets</span>
+        <select
+          className="sgm-eq__select"
+          value={presetValue}
+          onChange={(e) => {
+            if (e.target.value !== 'manual') applyPreset(e.target.value)
+          }}
+          aria-label="Equalizer preset"
+        >
+          {presetValue === 'manual' && <option value="manual">Custom</option>}
+          {Object.entries(EQ_PRESETS).map(([key, value]) => (
+            <option key={key} value={key}>
+              {value.label}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <ResponseGraph gains={gains} enabled={enabled} onGain={setGain} />
+
+      <div className="sgm-eq__footer">
+        <span className="sgm-eq__status">
+          {enabled ? 'Drag the points to fine-tune' : 'Equalizer off'}
+        </span>
         <button type="button" className="sgm-eq__reset" onClick={reset}>
           Reset
         </button>
       </div>
-
-      <ResponseGraph gains={gains} enabled={enabled} />
-
-      <div className={`sgm-eq__bands ${enabled ? '' : 'is-disabled'}`}>
-        {EQ_FREQUENCIES.map((frequency, i) => {
-          const gain = gains[i] ?? 0
-          const fill = ((gain + 12) / 24) * 100
-          return (
-            <div className="sgm-eq__band" key={frequency}>
-              <span className="sgm-eq__value">{gain > 0 ? `+${gain}` : gain}</span>
-              <span className="sgm-eq__slot">
-                <input
-                  type="range"
-                  className="sgm-eq__slider"
-                  min="-12"
-                  max="12"
-                  step="1"
-                  value={gain}
-                  disabled={!enabled}
-                  aria-label={`${BAND_LABELS[i]} band gain`}
-                  style={{ '--eq-fill': `${fill}%` }}
-                  onChange={(e) => setGain(i, e.target.value)}
-                />
-              </span>
-              <span className="sgm-eq__freq">{BAND_LABELS[i]}</span>
-            </div>
-          )
-        })}
-      </div>
-
-      <p className="sgm-eq__note">
-        Applies to streamed audio (Audius). YouTube playback runs in a
-        cross-origin embedded player, which does not expose an audio signal to
-        Web Audio, so it is not processed.
-      </p>
     </div>
   )
 }

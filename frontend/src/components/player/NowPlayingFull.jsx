@@ -152,45 +152,47 @@ export default function NowPlayingFull() {
       <main className="sgp-main">
         <div className="sgp-layout">
           <div className="sgp-stage">
-          {/* Album artwork */}
-          <button
-            type="button"
-            className="sgp-art"
-            onClick={toggle}
-            aria-label={isPlaying ? 'Pause' : 'Play'}
-            style={{ border: 0, padding: 0, background: 'transparent' }}
-          >
-            <Artwork
-              src={current.artwork}
-              mirrors={current.mirrors}
-              alt={current.title}
-              className="sgp-art__img"
-              rounded="rounded-none"
-              icon="music_note"
-            />
-            <span className="sgp-art__badge">
-              <span className="material-symbols-outlined" aria-hidden="true">
-                {providerIcon(current.provider)}
-              </span>
-              {providerLabel(current.provider)}
-            </span>
-          </button>
-
-          {/* Title / artist + favorite */}
-          <div className="sgp-meta">
-            <div className="sgp-meta__text">
-              <h1 className="sgp-meta__title" title={current.title}>{current.title}</h1>
-              <p className="sgp-meta__artist" title={artistLine}>{artistLine}</p>
-            </div>
+          {/* Album artwork + track identity */}
+          <div className="sgp-identity">
             <button
               type="button"
-              className={`sgp-iconbtn sgp-iconbtn--favorite ${isLiked ? 'is-active is-filled' : ''}`}
-              onClick={handleLike}
-              aria-label={isLiked ? 'Remove from favorites' : 'Add to favorites'}
-              aria-pressed={isLiked}
+              className="sgp-art"
+              onClick={toggle}
+              aria-label={isPlaying ? 'Pause' : 'Play'}
+              style={{ border: 0, padding: 0, background: 'transparent' }}
             >
-              <span className="material-symbols-outlined" aria-hidden="true">favorite</span>
+              <Artwork
+                src={current.artwork}
+                mirrors={current.mirrors}
+                alt={current.title}
+                className="sgp-art__img"
+                rounded="rounded-none"
+                icon="music_note"
+              />
+              <span className="sgp-art__badge">
+                <span className="material-symbols-outlined" aria-hidden="true">
+                  {providerIcon(current.provider)}
+                </span>
+                {providerLabel(current.provider)}
+              </span>
             </button>
+
+            {/* Title / artist + favorite */}
+            <div className="sgp-meta">
+              <div className="sgp-meta__text">
+                <h1 className="sgp-meta__title" title={current.title}>{current.title}</h1>
+                <p className="sgp-meta__artist" title={artistLine}>{artistLine}</p>
+              </div>
+              <button
+                type="button"
+                className={`sgp-iconbtn sgp-iconbtn--favorite ${isLiked ? 'is-active is-filled' : ''}`}
+                onClick={handleLike}
+                aria-label={isLiked ? 'Remove from favorites' : 'Add to favorites'}
+                aria-pressed={isLiked}
+              >
+                <span className="material-symbols-outlined" aria-hidden="true">favorite</span>
+              </button>
+            </div>
           </div>
 
           {/* Scrubber */}
