@@ -1540,7 +1540,7 @@
 
 .sgd-np__lyric {
   margin: 0;
-  font-family: var(--d-body);
+  font-family: 'Outfit', var(--d-body);
   font-size: 13px;
   font-weight: 500;
   line-height: 1.5;

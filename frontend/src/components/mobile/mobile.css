@@ -887,7 +887,7 @@
 
 .sgm-lyrics__line {
   margin: 0;
-  font-family: var(--sgm-body);
+  font-family: 'Outfit', var(--sgm-body);
   font-size: clamp(15px, 4.2vw, 16px);
   font-weight: 500;
   line-height: 24px;
