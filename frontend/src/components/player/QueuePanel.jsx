@@ -15,7 +15,7 @@ export default function QueuePanel() {
   const upNext = queue.slice(index + 1)
 
   return (
-    <div className="fixed inset-0 z-40 flex justify-end">
+    <div className="fixed inset-0 z-40 flex justify-end" style={{ zIndex: 80 }}>
       <div className="absolute inset-0 bg-black/60" onClick={close} aria-hidden="true" />
       <aside className="relative w-full max-w-sm h-full bg-surface-container border-l border-outline flex flex-col animate-[slideIn_220ms_cubic-bezier(0.2,0,0,1)]">
         <header className="flex items-center justify-between px-gutter-lg py-gutter-md border-b border-outline-variant">

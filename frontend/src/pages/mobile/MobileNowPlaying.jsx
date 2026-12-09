@@ -4,8 +4,10 @@ import { usePlayerStore } from '../../store/playerStore'
 import { useLibraryStore } from '../../store/libraryStore'
 import { useUiStore } from '../../store/uiStore'
 import { secondsToTime } from '../../lib/format'
+import { artistHref } from '../../lib/artist'
 import { useLyrics, activeLineIndex } from '../../lib/useLyrics'
 import Artwork from '../../components/ui/Artwork'
+import Spinner from '../../components/ui/Spinner'
 import Doodles from '../../components/decor/Doodles'
 import { MobilePage } from '../../components/mobile/MobileUI'
 
@@ -185,9 +187,13 @@ export default function MobileNowPlaying() {
               onClick={toggle}
               aria-label={isPlaying ? 'Pause' : 'Play'}
             >
-              <span className="material-symbols-outlined">
-                {loadingTrack ? 'hourglass_top' : isPlaying ? 'pause' : 'play_arrow'}
-              </span>
+              {loadingTrack ? (
+                <Spinner light size={28} />
+              ) : (
+                <span className="material-symbols-outlined">
+                  {isPlaying ? 'pause' : 'play_arrow'}
+                </span>
+              )}
             </button>
 
             <button
@@ -247,11 +253,11 @@ export default function MobileNowPlaying() {
               <span className="material-symbols-outlined">ios_share</span>
               Share track
             </button>
-            {current.artistId && (
+            {current.artist && (
               <button
                 type="button"
                 className="sgm-sheet__row"
-                onClick={() => { setMenuOpen(false); closeNowPlaying(); navigate(`/artist/${current.artistId}`) }}
+                onClick={() => { setMenuOpen(false); closeNowPlaying(); navigate(artistHref(current)) }}
               >
                 <span className="material-symbols-outlined">person</span>
                 Go to artist

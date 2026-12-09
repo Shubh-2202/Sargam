@@ -46,8 +46,15 @@ async function findOwnedPlaylist(id, userId) {
   return pl
 }
 
-async function ensureTrack(trackId) {
+async function ensureTrack(trackId, meta) {
   let track = await resolveTrack(trackId)
+  if (!track && meta?.id) {
+    track = await upsertTrack({
+      ...meta,
+      id: trackId,
+      provider: meta.provider || 'youtube',
+    })
+  }
   if (!track) {
     const remote = await audius.getTrack(trackId)
     if (!remote) throw ApiError.notFound('Track not found')
@@ -99,7 +106,16 @@ export const addTracks = asyncHandler(async (req, res) => {
 
   if (ids.length === 0) throw ApiError.badRequest('No tracks provided')
 
-  const tracks = await Promise.all(ids.map((id) => ensureTrack(id)))
+  // The client can send the provider metadata for search results that have not
+  // been played yet, so adding a fresh YouTube track doesn't require Audius.
+  const metaById = new Map(
+    (Array.isArray(req.body?.tracks) ? req.body.tracks : [])
+      .filter((t) => t && t.id)
+      .map((t) => [String(t.id), t])
+  )
+  const tracks = await Promise.all(
+    ids.map((id) => ensureTrack(id, metaById.get(String(id))))
+  )
   const existing = new Set(pl.tracks.map((id) => String(id)))
   for (const track of tracks) {
     if (!existing.has(String(track._id))) {

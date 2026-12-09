@@ -1,6 +1,7 @@
 import { usePlayerStore } from '../../store/playerStore'
 import { useUiStore } from '../../store/uiStore'
 import Artwork from '../ui/Artwork'
+import Spinner from '../ui/Spinner'
 import '../mobile/mobile.css'
 
 /**
@@ -67,9 +68,13 @@ export default function MobileMiniPlayer() {
             onClick={toggle}
             aria-label={isPlaying ? 'Pause playback' : 'Play playback'}
           >
-            <span className="material-symbols-outlined" aria-hidden="true">
-              {loadingTrack ? 'hourglass_top' : isPlaying ? 'pause' : 'play_arrow'}
-            </span>
+            {loadingTrack ? (
+              <Spinner light size={20} />
+            ) : (
+              <span className="material-symbols-outlined" aria-hidden="true">
+                {isPlaying ? 'pause' : 'play_arrow'}
+              </span>
+            )}
           </button>
         </div>
       </div>

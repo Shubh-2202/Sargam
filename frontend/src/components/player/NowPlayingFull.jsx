@@ -4,8 +4,11 @@ import { usePlayerStore } from '../../store/playerStore'
 import { useLibraryStore } from '../../store/libraryStore'
 import { useUiStore } from '../../store/uiStore'
 import { secondsToTime } from '../../lib/format'
+import { artistHref } from '../../lib/artist'
 import { useLyrics, activeLineIndex } from '../../lib/useLyrics'
 import Artwork from '../ui/Artwork'
+import Spinner from '../ui/Spinner'
+import AddToPlaylist from './AddToPlaylist'
 import Doodles from '../decor/Doodles'
 import './playerV2.css'
 
@@ -100,7 +103,9 @@ export default function NowPlayingFull() {
 
   if (!open || !current) return null
 
-  const artistLine = current.album ? `${current.artist} · ${current.album}` : current.artist
+  const artistLine = current.album
+    ? `${current.artist || 'Unknown artist'} · ${current.album}`
+    : current.artist || 'Unknown artist'
 
   const handleLike = () => {
     toggleLike(current)
@@ -111,7 +116,7 @@ export default function NowPlayingFull() {
   const handleGoToArtist = () => {
     setMenuOpen(false)
     close()
-    if (current.artistId) navigate(`/artist/${current.artistId}`)
+    navigate(artistHref(current))
   }
 
   return (
@@ -218,9 +223,13 @@ export default function NowPlayingFull() {
               onClick={toggle}
               aria-label={isPlaying ? 'Pause' : 'Play'}
             >
-              <span className="material-symbols-outlined" aria-hidden="true">
-                {loadingTrack ? 'progress_activity' : isPlaying ? 'pause' : 'play_arrow'}
-              </span>
+              {loadingTrack ? (
+                <Spinner light size={30} />
+              ) : (
+                <span className="material-symbols-outlined" aria-hidden="true">
+                  {isPlaying ? 'pause' : 'play_arrow'}
+                </span>
+              )}
             </button>
 
             <VolumeControl variant="transport" />
@@ -259,6 +268,12 @@ export default function NowPlayingFull() {
               <span>Queue</span>
             </button>
 
+            <AddToPlaylist
+              track={current}
+              buttonClassName="sgp-action sgp-action--icon"
+              panelAlign="center"
+            />
+
             <button
               type="button"
               className="sgp-action sgp-action--icon"
@@ -292,7 +307,7 @@ export default function NowPlayingFull() {
                     <span className="material-symbols-outlined" aria-hidden="true">queue_music</span>
                     Open queue
                   </button>
-                  {current.artistId && (
+                  {current.artist && (
                     <>
                       <div className="sgp-menu__divider" />
                       <button type="button" className="sgp-menu__item" role="menuitem" onClick={handleGoToArtist}>

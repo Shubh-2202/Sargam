@@ -1,0 +1,196 @@
+.sg-addsongs__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.72);
+}
+
+.sg-addsongs {
+  width: 100%;
+  max-width: 560px;
+  max-height: min(82vh, 720px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  border-radius: 16px;
+  background: #171717;
+  border: 1px solid #2f2f2f;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65);
+  color: #fff;
+}
+
+.sg-addsongs__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sg-addsongs__title {
+  margin: 0;
+  font-family: var(--d-display, var(--sgm-display, 'Outfit', system-ui, sans-serif));
+  font-size: 22px;
+  line-height: 1.2;
+  font-weight: 700;
+}
+
+.sg-addsongs__sub {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: #9f9f9f;
+}
+
+.sg-addsongs__close {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #b9b9b9;
+  cursor: pointer;
+}
+
+.sg-addsongs__close:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.sg-addsongs__search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #232323;
+  border: 1px solid #333;
+  color: #9f9f9f;
+}
+
+.sg-addsongs__search .material-symbols-outlined {
+  font-size: 19px;
+}
+
+.sg-addsongs__search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: #fff;
+  font-family: var(--d-body, var(--sgm-body, 'Inter', system-ui, sans-serif));
+  font-size: 14px;
+}
+
+.sg-addsongs__search input::placeholder {
+  color: #7f7f7f;
+}
+
+.sg-addsongs__error {
+  margin: 0;
+  font-size: 12px;
+  color: #ff6b6b;
+}
+
+.sg-addsongs__hint {
+  margin: 0;
+  padding: 14px 6px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #9f9f9f;
+}
+
+.sg-addsongs__list {
+  min-height: 80px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-right: 4px;
+}
+
+.sg-addsongs__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px;
+  border-radius: 8px;
+}
+
+.sg-addsongs__row:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.sg-addsongs__art {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  object-fit: cover;
+  display: block;
+}
+
+.sg-addsongs__meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.sg-addsongs__name {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sg-addsongs__artist {
+  margin: 2px 0 0;
+  font-size: 11px;
+  line-height: 1.3;
+  color: #9f9f9f;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sg-addsongs__add {
+  flex-shrink: 0;
+  min-width: 54px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid #3a3a3a;
+  background: transparent;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sg-addsongs__add:hover:not(:disabled) {
+  border-color: #e50914;
+  color: #ff4b53;
+}
+
+.sg-addsongs__add.is-added {
+  border-color: #2f2f2f;
+  color: #e50914;
+  cursor: default;
+}
+
+.sg-addsongs__add .material-symbols-outlined {
+  font-size: 16px;
+}

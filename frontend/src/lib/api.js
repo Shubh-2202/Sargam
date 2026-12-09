@@ -47,6 +47,7 @@ export const endpoints = {
   search: (q, type = 'all', provider = 'youtube', params = {}) =>
     api.get('/music/search', { params: { q, type, provider, ...params } }),
   trending: (params) => api.get('/music/trending', { params: { provider: 'youtube', ...params } }),
+  related: (id, params) => api.get(`/music/related/${id}`, { params }),
   onRepeat: (params) => api.get('/music/on-repeat', { params }),
   curated: (id, params) => api.get(`/music/curated/${id}`, { params }),
   track: (id, provider = 'youtube') => api.get(`/music/track/${id}`, { params: { provider } }),
@@ -63,7 +64,8 @@ export const endpoints = {
   createPlaylist: (body) => api.post('/playlists', body),
   updatePlaylist: (id, body) => api.put(`/playlists/${id}`, body),
   deletePlaylist: (id) => api.delete(`/playlists/${id}`),
-  addTracks: (id, trackIds) => api.post(`/playlists/${id}/tracks`, { trackIds }),
+  addTracks: (id, trackIds, tracks = []) =>
+    api.post(`/playlists/${id}/tracks`, { trackIds, tracks }),
   removeTrack: (id, trackId) =>
     api.delete(`/playlists/${id}/tracks/${trackId}`),
   reorderTracks: (id, trackIds) =>

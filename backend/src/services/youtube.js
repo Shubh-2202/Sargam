@@ -36,6 +36,7 @@ const PIPED_INSTANCES = [
 ]
 
 const INNERTUBE_URL = 'https://www.youtube.com/youtubei/v1/search'
+const INNERTUBE_NEXT_URL = 'https://www.youtube.com/youtubei/v1/next'
 const INNERTUBE_CONTEXT = {
   client: {
     clientName: 'WEB',
@@ -342,6 +343,180 @@ async function innertubeSearch(query) {
   return innertubeToTracks(res.data)
 }
 
+/** Related/compact renderer -> normalized track. */
+function innertubeRelatedToTracks(data) {
+  const out = []
+  const seen = new Set()
+
+  const push = (track) => {
+    if (track && !seen.has(track.id)) {
+      seen.add(track.id)
+      out.push(track)
+    }
+  }
+
+  const walk = (node) => {
+    if (!node || typeof node !== 'object') return
+    if (Array.isArray(node)) {
+      for (const item of node) walk(item)
+      return
+    }
+
+    const compact = node.compactVideoRenderer
+    if (compact?.videoId) {
+      push(
+        normalizeVideo({
+          videoId: compact.videoId,
+          title:
+            compact.title?.simpleText || compact.title?.runs?.[0]?.text,
+          author:
+            compact.longBylineText?.runs?.[0]?.text ||
+            compact.shortBylineText?.runs?.[0]?.text,
+          authorId:
+            compact.longBylineText?.runs?.[0]?.navigationEndpoint
+              ?.browseEndpoint?.browseId,
+          lengthSeconds: parseDurationText(compact.lengthText?.simpleText),
+          viewCount: parseCountText(
+            compact.shortViewCountText?.simpleText ||
+              compact.viewCountText?.simpleText
+          ),
+        })
+      )
+    }
+
+    // Current related shelf items.
+    const lock = node.lockupViewModel
+    if (lock) {
+      const thumb = lock.contentImage?.thumbnailViewModel?.image?.sources || []
+      const thumbUrl = thumb[thumb.length - 1]?.url || thumb[0]?.url || ''
+      const idMatch = thumbUrl.match(/\/vi\/([^/]+)\//)
+      const meta = lock.metadata?.lockupMetadataViewModel
+      const rows =
+        meta?.metadata?.contentMetadataViewModel?.metadataRows || []
+      const parts = rows
+        .flatMap((row) => row.metadataParts || [])
+        .map((part) => part.text?.content)
+        .filter(Boolean)
+
+      let durationText = ''
+      const overlays = lock.contentImage?.thumbnailViewModel?.overlays || []
+      for (const overlay of overlays) {
+        for (const badge of overlay.thumbnailBottomOverlayViewModel?.badges || []) {
+          if (badge.thumbnailBadgeViewModel?.text) {
+            durationText = badge.thumbnailBadgeViewModel.text
+          }
+        }
+      }
+
+      const authorIdMatch = JSON.stringify(lock).match(/"browseId":"(UC[^"]+)"/)
+
+      push(
+        normalizeVideo({
+          videoId: idMatch?.[1] || '',
+          title: meta?.title?.content || meta?.title?.simpleText,
+          author: parts[0] || '',
+          authorId: authorIdMatch?.[1] || '',
+          lengthSeconds: parseDurationText(durationText),
+          viewCount: parseCountText(parts.find((t) => /views?$/i.test(t)) || ''),
+        })
+      )
+    }
+
+    for (const key of Object.keys(node)) walk(node[key])
+  }
+
+  walk(data)
+  return out
+}
+
+async function invidiousRelated(videoId) {
+  const data = await tryInstances(`/api/v1/videos/${videoId}`)
+  const list = data?.recommendedVideos || data?.recommended_videos || []
+  return (Array.isArray(list) ? list : [])
+    .map((v) =>
+      normalizeVideo({
+        videoId: v.videoId,
+        title: v.title,
+        author: v.author,
+        authorId: v.authorId,
+        lengthSeconds: v.lengthSeconds,
+        viewCount: v.viewCount,
+      })
+    )
+    .filter(Boolean)
+}
+
+async function pipedRelated(videoId) {
+  const data = await pipedRequest(`/streams/${videoId}`)
+  return (data?.relatedStreams || [])
+    .map((item) => {
+      if (!item) return null
+      const fromPiped = pipedToTrack(item)
+      if (fromPiped) return fromPiped
+      const id = String(item.url || '').split('v=')[1]?.split('&')[0]
+      if (!id) return null
+      return normalizeVideo({
+        videoId: id,
+        title: item.title,
+        author: item.uploaderName,
+        authorId: String(item.uploaderUrl || '').split('/channel/')[1] || '',
+        lengthSeconds: item.duration,
+        viewCount: item.views,
+      })
+    })
+    .filter(Boolean)
+}
+
+async function innertubeRelated(videoId) {
+  const res = await axios.post(
+    INNERTUBE_NEXT_URL,
+    { context: INNERTUBE_CONTEXT, videoId },
+    { timeout: 12000, headers: BROWSER_HEADERS }
+  )
+  return [
+    ...innertubeToTracks(res.data),
+    ...innertubeRelatedToTracks(res.data),
+  ]
+}
+
+/** Race related sources and use the first non-empty result. */
+async function relatedAny(videoId) {
+  const sources = [
+    { name: 'invidious', run: invidiousRelated },
+    { name: 'piped', run: pipedRelated },
+    { name: 'innertube', run: innertubeRelated },
+  ]
+  const usable = sources.filter((s) => sourceAvailable(s.name))
+  const candidates = usable.length > 0 ? usable : sources
+
+  return new Promise((resolve) => {
+    let settled = false
+    let pending = candidates.length
+    let timer = null
+    const finish = (tracks) => {
+      if (settled) return
+      settled = true
+      if (timer) clearTimeout(timer)
+      resolve(tracks)
+    }
+    timer = setTimeout(() => finish([]), 5000)
+
+    for (const source of candidates) {
+      source
+        .run(videoId)
+        .then((tracks) => {
+          markSourceUp(source.name)
+          if (tracks.length > 0) finish(tracks)
+        })
+        .catch(() => markSourceDown(source.name))
+        .finally(() => {
+          pending -= 1
+          if (pending === 0) finish([])
+        })
+    }
+  })
+}
+
 /**
  * Query every usable source in parallel and take the first non-empty answer.
  *
@@ -423,6 +598,26 @@ export const youtube = {
     }
 
     const ordered = orderBySongs(uniqueById(tracks)).slice(0, limit)
+    if (ordered.length > 0) cacheSet(key, ordered)
+    return ordered
+  },
+
+  /** YouTube-recommended videos for a track — used to keep autoplay on-vibe. */
+  async related(videoId, limit = 10) {
+    const key = `rel:${limit}:${videoId}`
+    const cached = cacheGet(key)
+    if (cached) return cached
+
+    const tracks = await relatedAny(videoId).catch(() => [])
+    const ordered = orderBySongs(uniqueById(tracks))
+      .filter(
+        (t) =>
+          t.id !== videoId &&
+          t.duration >= 20 &&
+          t.duration <= 600
+      )
+      .slice(0, limit)
+
     if (ordered.length > 0) cacheSet(key, ordered)
     return ordered
   },

@@ -31,7 +31,7 @@ export default function SearchBox({
   const history = useUiStore((s) => s.searchHistory)
   const pushSearch = useUiStore((s) => s.pushSearch)
   const clearSearchHistory = useUiStore((s) => s.clearSearchHistory)
-  const playQueue = usePlayerStore((s) => s.playQueue)
+  const playTrackWithRelated = usePlayerStore((s) => s.playTrackWithRelated)
 
   const debouncedTerm = useDebounced(term.trim(), 250)
 
@@ -80,7 +80,7 @@ export default function SearchBox({
     pushSearch(track.title)
     setOpen(false)
     inputRef.current?.blur()
-    playQueue(results.length ? results : [track], results.indexOf(track))
+    playTrackWithRelated(track)
   }
 
   const showHistory = term.trim().length === 0

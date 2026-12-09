@@ -157,6 +157,13 @@ export const usePlayerStore = create((set, get) => ({
     }
   },
 
+  /** Play one search result and immediately build a related-track queue. */
+  playTrackWithRelated(track) {
+    if (!track) return
+    get().playQueue([track], 0)
+    get().autoplaySimilar(false)
+  },
+
   toggle() {
     const { current, engine, isPlaying } = get()
     if (!current) return
@@ -205,54 +212,91 @@ export const usePlayerStore = create((set, get) => ({
   },
 
   /**
-   * End-of-queue discovery: keep the vibe but not the same upload. Pulls more
-   * tracks by the current artist, drops anything already queued, then appends.
+   * End-of-queue discovery: follow YouTube's related-video graph for the
+   * current track (same vibe/genre), then fall back to an artist search only if
+   * recommendations are unavailable.
    */
-  async autoplaySimilar() {
-    const { current, queue, autoplay, loadingSimilar } = get()
-    if (!current || !autoplay || loadingSimilar) {
-      if (!autoplay) set({ isPlaying: false })
+  async autoplaySimilar(advance = true) {
+    const { current, autoplay, loadingSimilar } = get()
+    if (!current || loadingSimilar) return
+    if (!autoplay) {
+      if (advance) set({ isPlaying: false })
       return
     }
 
+    const requestId = current.id
     set({ loadingSimilar: true })
     try {
-      const query = current.artist || current.title
-      const { data } = await endpoints.search(query, 'tracks')
-      const seenIds = new Set(queue.map((t) => t.id))
+      let candidates = []
+
+      if (current.provider !== 'audius') {
+        try {
+          const { data } = await endpoints.related(current.id, { limit: 10 })
+          candidates = data.tracks || []
+        } catch {
+          /* related unavailable — fall through to search */
+        }
+      }
+
+      if (!candidates.length) {
+        const query = current.artist || current.title
+        const { data } = await endpoints.search(query, 'tracks')
+        candidates = data.tracks || []
+      }
+
+      const latest = get()
+      if (latest.current?.id !== requestId) {
+        set({ loadingSimilar: false })
+        return
+      }
+
+      const seenIds = new Set(latest.queue.map((t) => t.id))
       const norm = (s) =>
         String(s || '')
           .toLowerCase()
           .replace(/[^a-z0-9\s]/g, ' ')
           .replace(/\s+/g, ' ')
           .trim()
-      const seenTitles = new Set(queue.map((t) => norm(t.title)))
-      const fresh = (data.tracks || [])
+      const seenTitles = new Set(latest.queue.map((t) => norm(t.title)))
+      const currentTitle = norm(current.title)
+      const fresh = candidates
         .filter(
           (t) =>
             t &&
             !seenIds.has(t.id) &&
             t.id !== current.id &&
-            !seenTitles.has(norm(t.title))
+            !seenTitles.has(norm(t.title)) &&
+            (!currentTitle ||
+              (!norm(t.title).includes(currentTitle) &&
+                !currentTitle.includes(norm(t.title))))
         )
-        .slice(0, 5)
+        .slice(0, 8)
 
       if (!fresh.length) {
-        set({ isPlaying: false, loadingSimilar: false })
-        audio?.pause()
-        youtubeEngine.pause()
+        if (advance) {
+          set({ isPlaying: false, loadingSimilar: false })
+          audio?.pause()
+          youtubeEngine.pause()
+        } else {
+          set({ loadingSimilar: false })
+        }
         return
       }
 
-      const nextQueue = [...queue, ...fresh]
-      set({
-        queue: nextQueue,
-        index: queue.length,
-        loadingSimilar: false,
-      })
-      get()._load(fresh[0])
+      const nextQueue = [...latest.queue, ...fresh]
+      if (advance) {
+        set({
+          queue: nextQueue,
+          index: latest.queue.length,
+          loadingSimilar: false,
+        })
+        get()._load(fresh[0])
+      } else {
+        set({ queue: nextQueue, loadingSimilar: false })
+      }
     } catch {
-      set({ isPlaying: false, loadingSimilar: false })
+      if (advance) set({ isPlaying: false, loadingSimilar: false })
+      else set({ loadingSimilar: false })
     }
   },
 

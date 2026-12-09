@@ -3,7 +3,10 @@ import { usePlayerStore } from '../../store/playerStore'
 import { useLibraryStore } from '../../store/libraryStore'
 import { useUiStore } from '../../store/uiStore'
 import { secondsToTime } from '../../lib/format'
+import { artistHref } from '../../lib/artist'
 import Artwork from '../ui/Artwork'
+import Spinner from '../ui/Spinner'
+import AddToPlaylist from '../player/AddToPlaylist'
 import ProgressBar from '../player/ProgressBar'
 import './desktop.css'
 
@@ -66,10 +69,10 @@ export default function DesktopPlayerBar() {
             <div className="sgd-player__meta">
               <Link to="/" className="sgd-player__title">{current.title}</Link>
               <Link
-                to={current.artistId ? `/artist/${current.artistId}` : '/'}
+                to={artistHref(current)}
                 className="sgd-player__artist"
               >
-                {current.artist}
+                {current.artist || 'Unknown artist'}
               </Link>
             </div>
             <button
@@ -126,9 +129,13 @@ export default function DesktopPlayerBar() {
             aria-label={isPlaying ? 'Pause' : 'Play'}
             disabled={!current}
           >
-            <span className="material-symbols-outlined" aria-hidden="true">
-              {loadingTrack ? 'hourglass_top' : isPlaying ? 'pause' : 'play_arrow'}
-            </span>
+            {loadingTrack ? (
+              <Spinner size={22} />
+            ) : (
+              <span className="material-symbols-outlined" aria-hidden="true">
+                {isPlaying ? 'pause' : 'play_arrow'}
+              </span>
+            )}
           </button>
           <button
             type="button"
@@ -174,6 +181,8 @@ export default function DesktopPlayerBar() {
 
       {/* RIGHT — utilities */}
       <div className="sgd-player__right">
+        <AddToPlaylist track={current} buttonClassName="sgd-player__btn" panelAlign="right" />
+
         <button
           type="button"
           className={`sgd-player__btn ${queueOpen ? 'is-active' : ''}`}

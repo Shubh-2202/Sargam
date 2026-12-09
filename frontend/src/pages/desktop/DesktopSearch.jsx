@@ -39,7 +39,7 @@ export default function DesktopSearch() {
 
   const likedSongs = useLibraryStore((s) => s.likedSongs)
   const toggleLike = useLibraryStore((s) => s.toggleLike)
-  const playQueue = usePlayerStore((s) => s.playQueue)
+  const playTrackWithRelated = usePlayerStore((s) => s.playTrackWithRelated)
   const currentId = usePlayerStore((s) => s.current?.id)
 
   const requestRef = useRef(0)
@@ -121,7 +121,7 @@ export default function DesktopSearch() {
                 tracks={tracks}
                 currentId={currentId}
                 liked={likedSongs.some((t) => t.id === track.id)}
-                onPlay={playQueue}
+                onPlay={(_tracks, index) => playTrackWithRelated(tracks[index])}
                 onLike={toggleLike}
               />
             ))}

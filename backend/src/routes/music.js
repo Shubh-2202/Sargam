@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import {
   search,
+  related,
   trending,
   onRepeat,
   curatedCollection,
@@ -15,6 +16,7 @@ import {
 const router = Router()
 
 router.get('/search', search)
+router.get('/related/:id', related)
 router.get('/trending', trending)
 router.get('/on-repeat', onRepeat)
 router.get('/curated/:id', curatedCollection)

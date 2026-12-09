@@ -4,6 +4,7 @@ import { useLibraryStore } from '../../store/libraryStore'
 import { usePlayerStore } from '../../store/playerStore'
 import { secondsToTime } from '../../lib/format'
 import { LIKED_COVER_URL } from '../../lib/artwork'
+import { artistHref } from '../../lib/artist'
 import Artwork from '../../components/ui/Artwork'
 import { MobilePage, RowSkeleton } from '../../components/mobile/MobileUI'
 
@@ -265,11 +266,11 @@ export default function MobileLikedSongs() {
               <span className="material-symbols-outlined">play_arrow</span>
               Play now
             </button>
-            {selected.artistId && (
+            {selected.artist && (
               <button
                 type="button"
                 className="sgm-sheet__row"
-                onClick={() => { setSelected(null); navigate(`/artist/${selected.artistId}`) }}
+                onClick={() => { setSelected(null); navigate(artistHref(selected)) }}
               >
                 <span className="material-symbols-outlined">person</span>
                 Go to artist

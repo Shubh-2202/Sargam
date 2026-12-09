@@ -3,7 +3,9 @@ import { usePlayerStore } from '../../store/playerStore'
 import { useLibraryStore } from '../../store/libraryStore'
 import { useUiStore } from '../../store/uiStore'
 import { secondsToTime } from '../../lib/format'
+import { artistHref } from '../../lib/artist'
 import Artwork from '../ui/Artwork'
+import Spinner from '../ui/Spinner'
 import ProgressBar from './ProgressBar'
 import VolumeControl from './VolumeControl'
 
@@ -73,10 +75,10 @@ export default function PlayerBar() {
             {current.title}
           </Link>
           <Link
-            to={`/artist/${current.artistId}`}
+            to={artistHref(current)}
             className="font-body text-label-sm text-on-surface-muted hover:text-on-surface block truncate"
           >
-            {current.artist}
+            {current.artist || 'Unknown artist'}
           </Link>
         </div>
         <button
@@ -118,9 +120,13 @@ export default function PlayerBar() {
             onClick={toggle}
             className="w-10 h-10 rounded-full bg-primary text-on-primary hover:bg-secondary hover:scale-105 flex items-center justify-center transition-all duration-state-change"
           >
-            <span className="material-symbols-outlined text-headline-md ms-fill">
-              {loadingTrack ? 'hourglass_top' : isPlaying ? 'pause' : 'play_arrow'}
-            </span>
+            {loadingTrack ? (
+              <Spinner light size={24} />
+            ) : (
+              <span className="material-symbols-outlined text-headline-md ms-fill">
+                {isPlaying ? 'pause' : 'play_arrow'}
+              </span>
+            )}
           </button>
           <button
             type="button"

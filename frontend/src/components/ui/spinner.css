@@ -1,0 +1,26 @@
+.sg-spinner {
+  display: inline-block;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 2px solid rgba(229, 9, 20, 0.22);
+  border-top-color: #e50914;
+  animation: sg-spin 0.75s linear infinite;
+}
+
+.sg-spinner--light {
+  border-color: rgba(255, 255, 255, 0.28);
+  border-top-color: #fff;
+}
+
+@keyframes sg-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sg-spinner {
+    animation-duration: 1.6s;
+  }
+}

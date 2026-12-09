@@ -39,7 +39,7 @@ export default function MobileSearch() {
   const savedAlbums = useLibraryStore((s) => s.savedAlbums)
   const loadLibrary = useLibraryStore((s) => s.load)
   const toggleLike = useLibraryStore((s) => s.toggleLike)
-  const playQueue = usePlayerStore((s) => s.playQueue)
+  const playTrackWithRelated = usePlayerStore((s) => s.playTrackWithRelated)
 
   const requestRef = useRef(0)
   const debounceRef = useRef(null)
@@ -229,7 +229,7 @@ export default function MobileSearch() {
                   artwork={track.artwork}
                   mirrors={track.mirrors}
                   duration={track.duration ? secondsToTime(track.duration) : undefined}
-                  onPress={() => playQueue(tracks, i)}
+                  onPress={() => playTrackWithRelated(track)}
                   trailing={
                     <button
                       type="button"

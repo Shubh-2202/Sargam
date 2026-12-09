@@ -4,6 +4,7 @@ import { endpoints } from '../../lib/api'
 import { useLibraryStore } from '../../store/libraryStore'
 import { usePlayerStore } from '../../store/playerStore'
 import Artwork from '../../components/ui/Artwork'
+import AddSongsModal from '../../components/playlist/AddSongsModal'
 import { SectionHead, TrackListRow, TrackListHead, DesktopEmpty } from '../../components/desktop/DesktopUI'
 
 /**
@@ -15,6 +16,8 @@ export default function DesktopCollection({ kind = 'playlist' }) {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [addOpen, setAddOpen] = useState(false)
+  const [reloadToken, setReloadToken] = useState(0)
 
   const likedSongs = useLibraryStore((s) => s.likedSongs)
   const toggleLike = useLibraryStore((s) => s.toggleLike)
@@ -25,7 +28,7 @@ export default function DesktopCollection({ kind = 'playlist' }) {
 
   useEffect(() => {
     let alive = true
-    setLoading(true)
+    if (reloadToken === 0) setLoading(true)
     setError(null)
     const req = kind === 'album' ? endpoints.playlistMeta(id) : endpoints.playlist(id)
     req
@@ -41,7 +44,7 @@ export default function DesktopCollection({ kind = 'playlist' }) {
     return () => {
       alive = false
     }
-  }, [id, kind])
+  }, [id, kind, reloadToken])
 
   const tracks = data?.tracks || []
 
@@ -90,18 +93,26 @@ export default function DesktopCollection({ kind = 'playlist' }) {
             {data.description || data.artist ? ' · ' : ''}
             {tracks.length} songs{tracks.length ? ` · ${totalLabel}` : ''}
           </p>
-          {tracks.length > 0 && (
-            <div style={{ display: 'flex', gap: 12, paddingTop: 8 }}>
-              <button type="button" className="sgd-btn sgd-btn--primary" onClick={() => playQueue(tracks, 0)}>
-                <span className="material-symbols-outlined" aria-hidden="true">play_arrow</span>
-                Play
+          <div style={{ display: 'flex', gap: 12, paddingTop: 8, flexWrap: 'wrap' }}>
+            {tracks.length > 0 && (
+              <>
+                <button type="button" className="sgd-btn sgd-btn--primary" onClick={() => playQueue(tracks, 0)}>
+                  <span className="material-symbols-outlined" aria-hidden="true">play_arrow</span>
+                  Play
+                </button>
+                <button type="button" className="sgd-btn sgd-btn--secondary" onClick={playShuffled}>
+                  <span className="material-symbols-outlined" aria-hidden="true">shuffle</span>
+                  Shuffle
+                </button>
+              </>
+            )}
+            {kind === 'playlist' && (
+              <button type="button" className="sgd-btn sgd-btn--secondary" onClick={() => setAddOpen(true)}>
+                <span className="material-symbols-outlined" aria-hidden="true">playlist_add</span>
+                Add songs
               </button>
-              <button type="button" className="sgd-btn sgd-btn--secondary" onClick={playShuffled}>
-                <span className="material-symbols-outlined" aria-hidden="true">shuffle</span>
-                Shuffle
-              </button>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </header>
 
@@ -131,6 +142,16 @@ export default function DesktopCollection({ kind = 'playlist' }) {
             ))}
           </div>
         </section>
+      )}
+
+      {kind === 'playlist' && (
+        <AddSongsModal
+          open={addOpen}
+          playlistId={data.id}
+          playlistName={data.name}
+          onClose={() => setAddOpen(false)}
+          onAdded={() => setReloadToken((v) => v + 1)}
+        />
       )}
     </>
   )

@@ -62,6 +62,18 @@ export const search = asyncHandler(async (req, res) => {
   res.json({ query: q, provider, tracks, artists, playlists })
 })
 
+/**
+ * YouTube-recommended tracks for a video. Autoplay uses this so it follows the
+ * current track's vibe instead of replaying arbitrary search results.
+ */
+export const related = asyncHandler(async (req, res) => {
+  const id = String(req.params.id || '').trim()
+  if (!id) throw ApiError.badRequest('A video id is required')
+  const limit = Math.min(Number(req.query.limit) || 10, 20)
+  const tracks = await youtube.related(id, limit)
+  res.json({ tracks })
+})
+
 export const trending = asyncHandler(async (req, res) => {
   const limit = Math.min(Number(req.query.limit) || 24, 50)
   const provider = providerOf(req)

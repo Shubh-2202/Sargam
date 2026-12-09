@@ -6,6 +6,7 @@ import { useLibraryStore } from '../../store/libraryStore'
 import { usePlayerStore } from '../../store/playerStore'
 import { secondsToTime } from '../../lib/format'
 import Artwork from '../../components/ui/Artwork'
+import AddSongsModal from '../../components/playlist/AddSongsModal'
 import { MobilePage, TrackRowMobile, RowSkeleton } from '../../components/mobile/MobileUI'
 
 /**
@@ -28,6 +29,7 @@ export default function MobileCollection({ kind = 'playlist' }) {
   const [renameValue, setRenameValue] = useState('')
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [addOpen, setAddOpen] = useState(false)
 
   const likedSongs = useLibraryStore((s) => s.likedSongs)
   const toggleLike = useLibraryStore((s) => s.toggleLike)
@@ -55,6 +57,13 @@ export default function MobileCollection({ kind = 'playlist' }) {
   }
 
   useEffect(load, [id, kind])
+
+  const refresh = () => {
+    endpoints
+      .playlist(id)
+      .then(({ data: payload }) => setData(payload.playlist))
+      .catch(() => {})
+  }
 
   const tracks = data?.tracks || []
   const totalSeconds = tracks.reduce((sum, t) => sum + (t.duration || 0), 0)
@@ -187,18 +196,26 @@ export default function MobileCollection({ kind = 'playlist' }) {
         </p>
         {data.description && <p className="sgm-detail__desc">{data.description}</p>}
 
-        {tracks.length > 0 && (
-          <div className="sgm-detail__actions">
-            <button type="button" className="sgm-cta" onClick={() => playQueue(tracks, 0)}>
-              <span className="material-symbols-outlined" style={{ fontSize: 20, fontVariationSettings: "'FILL' 1" }}>play_arrow</span>
-              Play
+        <div className="sgm-detail__actions">
+          {tracks.length > 0 && (
+            <>
+              <button type="button" className="sgm-cta" onClick={() => playQueue(tracks, 0)}>
+                <span className="material-symbols-outlined" style={{ fontSize: 20, fontVariationSettings: "'FILL' 1" }}>play_arrow</span>
+                Play
+              </button>
+              <button type="button" className="sgm-cta sgm-cta--outline" onClick={playShuffled}>
+                <span className="material-symbols-outlined" style={{ fontSize: 18 }}>shuffle</span>
+                Shuffle
+              </button>
+            </>
+          )}
+          {kind === 'playlist' && (
+            <button type="button" className="sgm-cta sgm-cta--outline" onClick={() => setAddOpen(true)}>
+              <span className="material-symbols-outlined" style={{ fontSize: 18 }}>playlist_add</span>
+              Add songs
             </button>
-            <button type="button" className="sgm-cta sgm-cta--outline" onClick={playShuffled}>
-              <span className="material-symbols-outlined" style={{ fontSize: 18 }}>shuffle</span>
-              Shuffle
-            </button>
-          </div>
-        )}
+          )}
+        </div>
       </section>
 
       {error && (
@@ -217,10 +234,10 @@ export default function MobileCollection({ kind = 'playlist' }) {
               : 'No playable tracks are available for this release.'}
           </p>
           {kind === 'playlist' && (
-            <Link to="/search" className="sgm-cta">
-              <span className="material-symbols-outlined" style={{ fontSize: 20 }}>search</span>
+            <button type="button" className="sgm-cta" onClick={() => setAddOpen(true)}>
+              <span className="material-symbols-outlined" style={{ fontSize: 20 }}>playlist_add</span>
               Find songs
-            </Link>
+            </button>
           )}
         </div>
       ) : (
@@ -300,7 +317,7 @@ export default function MobileCollection({ kind = 'playlist' }) {
             <button
               type="button"
               className="sgm-sheet__row"
-              onClick={() => { setMenuOpen(false); navigate('/search') }}
+              onClick={() => { setMenuOpen(false); setAddOpen(true) }}
             >
               <span className="material-symbols-outlined">add</span>
               Add songs
@@ -372,6 +389,15 @@ export default function MobileCollection({ kind = 'playlist' }) {
             </div>
           </div>
         </div>
+      )}
+      {kind === 'playlist' && (
+        <AddSongsModal
+          open={addOpen}
+          playlistId={data.id}
+          playlistName={data.name}
+          onClose={() => setAddOpen(false)}
+          onAdded={refresh}
+        />
       )}
     </MobilePage>
   )
