@@ -3,9 +3,10 @@ import { youtube } from './youtube.js'
 /**
  * Curated Home collections.
  *
- * The seeds are real songs, not fabricated metadata: each is resolved live
- * through the provider and only a matching result is kept. Collections are
- * cached for two hours and the artwork resolver gives each track a square cover.
+ * Each collection has a pool of real aesthetic/gen-Z songs. The pool is
+ * deterministically shuffled per hourly bucket, so every hour the row rotates
+ * to a different set without reshuffling on reload. Seeds are resolved live
+ * through the provider and only matching results are kept.
  */
 const COLLECTIONS = {
   'on-repeat': {
@@ -22,6 +23,14 @@ const COLLECTIONS = {
       { title: 'Choo Lo', artist: 'The Local Train' },
       { title: 'Summertime Sadness', artist: 'Lana Del Rey' },
       { title: 'Glimpse of Us', artist: 'Joji' },
+      { title: 'beside you', artist: 'Keshi' },
+      { title: 'love.', artist: 'Wave to Earth' },
+      { title: 'the perfect pair', artist: 'beabadoobee' },
+      { title: 'double take', artist: 'Dhruv' },
+      { title: 'Alag Aasmaan', artist: 'Anuv Jain' },
+      { title: 'Kasoor', artist: 'Prateek Kuhad' },
+      { title: 'About You', artist: 'The 1975' },
+      { title: 'Pink + White', artist: 'Frank Ocean' },
     ],
   },
   raatnama: {
@@ -34,6 +43,14 @@ const COLLECTIONS = {
       { title: 'Khoya', artist: 'Osho Jain' },
       { title: "when the party's over", artist: 'Billie Eilish' },
       { title: 'Dil Mere', artist: 'The Local Train' },
+      { title: 'Not Allowed', artist: 'TV Girl' },
+      { title: 'Chamber of Reflection', artist: 'Mac DeMarco' },
+      { title: 'Let It Happen', artist: 'Tame Impala' },
+      { title: 'Die For You', artist: 'The Weeknd' },
+      { title: 'Young And Beautiful', artist: 'Lana Del Rey' },
+      { title: 'Sunsetz', artist: 'Cigarettes After Sex' },
+      { title: 'everything i wanted', artist: 'Billie Eilish' },
+      { title: 'Yeah Right', artist: 'Joji' },
     ],
   },
   sukoon: {
@@ -46,6 +63,14 @@ const COLLECTIONS = {
       { title: 'Joy', artist: 'When Chai Met Toast' },
       { title: 'Nothing', artist: 'Bruno Major' },
       { title: 'Dandelions', artist: 'Ruth B.' },
+      { title: 'Teenage Dream', artist: 'Stephen Dawes' },
+      { title: 'ceilings', artist: 'Lizzy McAlpine' },
+      { title: 'Easily', artist: 'Bruno Major' },
+      { title: 'Bloom', artist: 'The Paper Kites' },
+      { title: 'Anchor', artist: 'Novo Amor' },
+      { title: 'Coastline', artist: 'Hollow Coves' },
+      { title: 'Turning Page', artist: 'Sleeping At Last' },
+      { title: 'Alag Aasmaan', artist: 'Anuv Jain' },
     ],
   },
   aks: {
@@ -58,6 +83,14 @@ const COLLECTIONS = {
       { title: 'we fell in love in october', artist: 'girl in red' },
       { title: 'Coffee', artist: 'beabadoobee' },
       { title: 'Sofia', artist: 'Clairo' },
+      { title: 'About You', artist: 'The 1975' },
+      { title: 'I Wanna Be Yours', artist: 'Arctic Monkeys' },
+      { title: 'Cigarette Daydreams', artist: 'Cage The Elephant' },
+      { title: 'Show Me How', artist: 'Men I Trust' },
+      { title: 'Alrighty Aphrodite', artist: 'Peach Pit' },
+      { title: 'Can I Call You Tonight?', artist: 'Dayglow' },
+      { title: 'Are You Bored Yet?', artist: 'Wallows' },
+      { title: 'Buttercup', artist: 'Hippo Campus' },
     ],
   },
   safarnama: {
@@ -70,6 +103,14 @@ const COLLECTIONS = {
       { title: 'Midnight City', artist: 'M83' },
       { title: 'Nightcall', artist: 'Kavinsky' },
       { title: 'Kahaani', artist: 'When Chai Met Toast' },
+      { title: 'Let It Happen', artist: 'Tame Impala' },
+      { title: 'Mr. Brightside', artist: 'The Killers' },
+      { title: 'Someday', artist: 'The Strokes' },
+      { title: 'Outro', artist: 'M83' },
+      { title: 'A Moment Apart', artist: 'ODESZA' },
+      { title: 'Innerbloom', artist: 'RÜFÜS DU SOL' },
+      { title: 'Intro', artist: 'The xx' },
+      { title: "Why'd You Only Call Me When You're High?", artist: 'Arctic Monkeys' },
     ],
   },
   'ishq-theory': {
@@ -82,6 +123,14 @@ const COLLECTIONS = {
       { title: 'double take', artist: 'Dhruv' },
       { title: 'Tum Hi Ho', artist: 'Arijit Singh' },
       { title: 'Tera Hone Laga Hoon', artist: 'Atif Aslam' },
+      { title: 'lovely', artist: 'Billie Eilish' },
+      { title: 'Mishri', artist: 'Anuv Jain' },
+      { title: 'Glimpse of Us', artist: 'Joji' },
+      { title: 'Kasoor', artist: 'Prateek Kuhad' },
+      { title: 'Young And Beautiful', artist: 'Lana Del Rey' },
+      { title: 'Apocalypse', artist: 'Cigarettes After Sex' },
+      { title: 'Jeene Laga Hoon', artist: 'Atif Aslam' },
+      { title: 'Raataan Lambiyan', artist: 'Jubin Nautiyal' },
     ],
   },
   mehfil: {
@@ -94,12 +143,21 @@ const COLLECTIONS = {
       { title: 'Pal Pal Dil Ke Paas', artist: 'Kishore Kumar' },
       { title: 'Lag Jaa Gale', artist: 'Lata Mangeshkar' },
       { title: 'Fly Me To The Moon', artist: 'Frank Sinatra' },
+      { title: 'The Scientist', artist: 'Coldplay' },
+      { title: 'No Surprises', artist: 'Radiohead' },
+      { title: 'Something', artist: 'The Beatles' },
+      { title: 'My Way', artist: 'Frank Sinatra' },
+      { title: 'Mere Sapnon Ki Rani', artist: 'Kishore Kumar' },
+      { title: 'Tere Bina Jiya Jaye Na', artist: 'Lata Mangeshkar' },
+      { title: 'Summertime Sadness', artist: 'Lana Del Rey' },
+      { title: 'I Wanna Be Yours', artist: 'Arctic Monkeys' },
     ],
   },
 }
 
-const TTL_MS = 2 * 60 * 60 * 1000
+const ROTATION_MS = 60 * 60 * 1000
 const CONCURRENCY = 3
+const CACHE_MAX = 60
 
 const caches = new Map()
 const inflight = new Map()
@@ -132,6 +190,44 @@ function pickSeedResult(seed, tracks) {
   if (both) return both
 
   return tracks.find((track) => titleMatchesSeed(seed.title, track.title)) || null
+}
+
+function hashString(value) {
+  let hash = 2166136261
+  for (let i = 0; i < value.length; i += 1) {
+    hash ^= value.charCodeAt(i)
+    hash = Math.imul(hash, 16777619)
+  }
+  return hash >>> 0
+}
+
+function mulberry32(seed) {
+  let state = seed
+  return () => {
+    state |= 0
+    state = (state + 0x6d2b79f5) | 0
+    let t = Math.imul(state ^ (state >>> 15), 1 | state)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+function seededShuffle(items, seedText) {
+  const list = [...items]
+  const random = mulberry32(hashString(seedText))
+  for (let i = list.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(random() * (i + 1))
+    ;[list[i], list[j]] = [list[j], list[i]]
+  }
+  return list
+}
+
+/** Deterministic per hourly bucket: a reload inside the hour is stable. */
+function selectSeeds(id, seeds, bucket, count) {
+  return seededShuffle(seeds, `${id}:${bucket}`).slice(
+    0,
+    Math.min(count, seeds.length)
+  )
 }
 
 async function buildCollection(seeds, limit) {
@@ -184,29 +280,43 @@ export function isCuratedCollection(id) {
   return Boolean(COLLECTIONS[id])
 }
 
+/** Exposed for rotation tests/diagnostics. */
+export function selectCuratedSeeds(id, bucket, count) {
+  const collection = COLLECTIONS[id]
+  if (!collection) return []
+  return selectSeeds(id, collection.seeds, bucket, count)
+}
+
 export async function getCurated(id, limit = 12) {
   const collection = COLLECTIONS[id]
   if (!collection) return []
 
-  const seeds = collection.seeds
-  const max = Math.max(1, Math.min(Number(limit) || seeds.length, seeds.length))
+  const max = Math.max(
+    1,
+    Math.min(Number(limit) || collection.seeds.length, collection.seeds.length)
+  )
+  const bucket = Math.floor(Date.now() / ROTATION_MS)
+  const cacheKey = `${id}:${bucket}`
 
-  const cached = caches.get(id)
-  if (cached && cached.tracks.length >= max && Date.now() - cached.at < TTL_MS) {
-    return cached.tracks.slice(0, max)
-  }
+  const cached = caches.get(cacheKey)
+  if (cached) return cached.tracks.slice(0, max)
 
-  let request = inflight.get(id)
+  const selection = selectSeeds(id, collection.seeds, bucket, max)
+
+  let request = inflight.get(cacheKey)
   if (!request) {
-    request = buildCollection(seeds, seeds.length)
+    request = buildCollection(selection, max)
       .then((tracks) => {
-        if (tracks.length > 0) caches.set(id, { at: Date.now(), tracks })
+        caches.set(cacheKey, { at: Date.now(), tracks })
+        if (caches.size > CACHE_MAX) {
+          caches.delete(caches.keys().next().value)
+        }
         return tracks
       })
       .finally(() => {
-        inflight.delete(id)
+        inflight.delete(cacheKey)
       })
-    inflight.set(id, request)
+    inflight.set(cacheKey, request)
   }
 
   const tracks = await request

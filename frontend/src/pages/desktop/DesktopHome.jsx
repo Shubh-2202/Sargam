@@ -259,9 +259,8 @@ export default function DesktopHome() {
         </section>
       )}
 
-      {/* Category rows — real provider results. Rendered rows are capped so a
-          single Home visit stays light; every category is on Search. */}
-      {filledCategories.slice(0, 4).map((category) => {
+      {/* Category rows — curated collections. All six are shown. */}
+      {filledCategories.map((category) => {
         const list = rows[category.id] || []
         return (
           <section key={category.id} className="sgd-section">

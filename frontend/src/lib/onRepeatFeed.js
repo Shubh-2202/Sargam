@@ -4,12 +4,12 @@ import { endpoints } from './api'
 /**
  * Curated "On Repeat" feed.
  *
- * The backend resolves a fixed set of real aesthetic/gen-Z songs through the
- * provider; this hook only caches the response so Home doesn't refetch on every
- * navigation. The row stays stable for two hours, matching the backend cache.
+ * The backend rotates the selection every hour from a larger aesthetic/gen-Z
+ * pool; this hook caches the current response for the same hour so Home doesn't
+ * refetch on every navigation. A reload after the hour picks up the new set.
  */
-const TTL_MS = 2 * 60 * 60 * 1000
-const STORAGE_KEY = 'sargam_on_repeat_feed_v1'
+const TTL_MS = 60 * 60 * 1000
+const STORAGE_KEY = 'sargam_on_repeat_feed_v2'
 
 let moduleCache = null
 
