@@ -2,7 +2,7 @@ import { audius } from '../services/audius.js'
 import { youtube } from '../services/youtube.js'
 import { attachAlbumArt } from '../services/itunesArtwork.js'
 import { findLyrics } from '../services/lyrics.js'
-import { getOnRepeat } from '../services/onRepeat.js'
+import { getCurated, getOnRepeat, isCuratedCollection } from '../services/curated.js'
 import { upsertTrack } from '../services/trackCache.js'
 import { ApiError } from '../utils/ApiError.js'
 import { asyncHandler } from '../utils/asyncHandler.js'
@@ -93,6 +93,20 @@ export const onRepeat = asyncHandler(async (req, res) => {
     tracks = await attachAlbumArt(tracks, { max: limit })
   }
   res.json({ tracks })
+})
+
+export const curatedCollection = asyncHandler(async (req, res) => {
+  const id = String(req.params.id || '')
+  if (!isCuratedCollection(id)) {
+    throw ApiError.notFound('Collection not found')
+  }
+
+  const limit = Math.min(Number(req.query.limit) || 8, 16)
+  let tracks = await getCurated(id, limit)
+  if (wantsCovers(req) && tracks.length) {
+    tracks = await attachAlbumArt(tracks, { max: limit })
+  }
+  res.json({ id, tracks })
 })
 
 export const getTrack = asyncHandler(async (req, res) => {

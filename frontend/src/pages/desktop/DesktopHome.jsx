@@ -38,7 +38,7 @@ export default function DesktopHome() {
     // Bounded concurrency so one Home visit does not fan out every category
     // search at once; rows fill in progressively as each one resolves.
     fetchCategoryRows(
-      (query) => endpoints.search(query, 'tracks'),
+      (category) => endpoints.curated(category.id),
       (category, tracks) => {
         if (!alive || !tracks.length) return
         setRows((prev) => ({ ...prev, [category.id]: tracks }))

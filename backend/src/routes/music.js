@@ -3,6 +3,7 @@ import {
   search,
   trending,
   onRepeat,
+  curatedCollection,
   getTrack,
   getArtist,
   getPlaylist,
@@ -16,6 +17,7 @@ const router = Router()
 router.get('/search', search)
 router.get('/trending', trending)
 router.get('/on-repeat', onRepeat)
+router.get('/curated/:id', curatedCollection)
 router.get('/track/:id', getTrack)
 router.post('/track/:id/cache', cacheTrack)
 router.get('/artist/:id', getArtist)

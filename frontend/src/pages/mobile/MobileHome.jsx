@@ -55,7 +55,7 @@ export default function MobileHome() {
   useEffect(() => {
     let alive = true
     fetchCategoryRows(
-      (query) => endpoints.search(query, 'tracks'),
+      (category) => endpoints.curated(category.id),
       (category, tracks) => {
         if (!alive || !tracks.length) return
         setRows((prev) => ({ ...prev, [category.id]: tracks }))

@@ -41,7 +41,7 @@ export async function fetchCategoryRows(
       if (i >= queue.length) return
       const category = queue[i]
       try {
-        const { data } = await load(category.query)
+        const { data } = await load(category)
         onRow(category, data.tracks || [])
       } catch {
         onRow(category, [])
