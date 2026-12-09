@@ -365,6 +365,17 @@ export default function DesktopNowPlaying() {
                 </div>
               )}
             </section>
+
+            {/* Artist / production link beneath the queue */}
+            <Link to={artistHref(current)} className="sgd-np__queue-artist-card">
+              <div style={{ minWidth: 0 }}>
+                <p className="sgd-np__label">Artist / Production</p>
+                <p className="sgd-np__queue-artist-name">{current.artist || 'Unknown artist'}</p>
+              </div>
+              <span className="material-symbols-outlined sgd-np__card-arrow" aria-hidden="true">
+                chevron_right
+              </span>
+            </Link>
           </>
         )}
       </div>

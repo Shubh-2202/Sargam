@@ -7,6 +7,12 @@ export const COVER_THEMES = [
   { id: 'monsoon', name: 'Monsoon', url: '/covers/monsoon.svg' },
   { id: 'aurora', name: 'Aurora', url: '/covers/aurora.svg' },
   { id: 'neon', name: 'Neon', url: '/covers/neon.svg' },
+  { id: 'crimson', name: 'Crimson', url: '/covers/crimson.svg' },
+  { id: 'velvet', name: 'Velvet', url: '/covers/velvet.svg' },
+  { id: 'ember', name: 'Ember', url: '/covers/ember.svg' },
+  { id: 'ocean', name: 'Ocean', url: '/covers/ocean.svg' },
+  { id: 'noir', name: 'Noir', url: '/covers/noir.svg' },
+  { id: 'bloom', name: 'Bloom', url: '/covers/bloom.svg' },
 ]
 
 export default function CoverThemesModal({ open, current, busy, onClose, onSelect }) {

@@ -150,8 +150,8 @@ export default function NowPlayingFull() {
 
       {/* Stage */}
       <main className="sgp-main">
-        <div className="sgp-layout">
-          <div className="sgp-stage">
+        <div className="sgp-layout sgp-layout--compact">
+          <div className="sgp-compact">
           {/* Album artwork + track identity */}
           <div className="sgp-identity">
             <button
@@ -177,21 +177,27 @@ export default function NowPlayingFull() {
               </span>
             </button>
 
-            {/* Title / artist + favorite */}
-            <div className="sgp-meta">
-              <div className="sgp-meta__text">
-                <h1 className="sgp-meta__title" title={current.title}>{current.title}</h1>
-                <p className="sgp-meta__artist" title={artistLine}>{artistLine}</p>
+            {/* Title / artist + compact lyrics preview */}
+            <div className="sgp-compact__right">
+              <div className="sgp-meta">
+                <div className="sgp-meta__text">
+                  <h1 className="sgp-meta__title" title={current.title}>{current.title}</h1>
+                  <p className="sgp-meta__artist" title={artistLine}>{artistLine}</p>
+                </div>
               </div>
-              <button
-                type="button"
-                className={`sgp-iconbtn sgp-iconbtn--favorite ${isLiked ? 'is-active is-filled' : ''}`}
-                onClick={handleLike}
-                aria-label={isLiked ? 'Remove from favorites' : 'Add to favorites'}
-                aria-pressed={isLiked}
-              >
-                <span className="material-symbols-outlined" aria-hidden="true">favorite</span>
-              </button>
+
+              <div className="sgp-lyrics-mini">
+                <FullLyrics track={current} currentTime={currentTime} onSeek={seek} compact />
+                <button
+                  type="button"
+                  className={`sgp-lyrics-like ${isLiked ? 'is-active is-filled' : ''}`}
+                  onClick={handleLike}
+                  aria-label={isLiked ? 'Remove from favorites' : 'Add to favorites'}
+                  aria-pressed={isLiked}
+                >
+                  <span className="material-symbols-outlined" aria-hidden="true">favorite</span>
+                </button>
+              </div>
             </div>
           </div>
 
@@ -323,7 +329,6 @@ export default function NowPlayingFull() {
             </div>
           </div>
         </div>
-        <FullLyrics track={current} currentTime={currentTime} onSeek={seek} />
       </div>
       </main>
 
@@ -338,7 +343,7 @@ export default function NowPlayingFull() {
  * Auto-scrolls the active line, seeks when a line is clicked, and falls back to
  * plain lyrics when the provider has no timings.
  */
-function FullLyrics({ track, currentTime, onSeek }) {
+function FullLyrics({ track, currentTime, onSeek, compact = false }) {
   const { status, lyrics } = useLyrics(track)
   const synced = lyrics?.syncedLyrics || []
   const active = activeLineIndex(synced, currentTime)
@@ -372,6 +377,7 @@ function FullLyrics({ track, currentTime, onSeek }) {
         className={`sgp-lyrics-line sgp-lyrics-line--seek ${i === active ? 'is-active' : ''}`}
         onClick={() => onSeek?.(line.time)}
         title={`Seek to ${secondsToTime(Math.floor(line.time))}`}
+        dir="auto"
       >
         {line.text || '\u00A0'}
       </button>
@@ -380,14 +386,14 @@ function FullLyrics({ track, currentTime, onSeek }) {
     content = String(lyrics.plainLyrics || '')
       .split('\n')
       .map((text, i) => (
-        <p key={i} className="sgp-lyrics-line is-static">
+        <p key={i} className="sgp-lyrics-line is-static" dir="auto">
           {text || '\u00A0'}
         </p>
       ))
   }
 
   return (
-    <section className="sgp-lyrics-card" aria-label="Lyrics">
+    <section className={`sgp-lyrics-card ${compact ? 'is-compact' : ''}`} aria-label="Lyrics">
       <div className="sgp-lyrics-head">
         <span className="sgp-lyrics-title">Lyrics</span>
         {synced.length > 0 && <span className="sgp-lyrics-live">Live</span>}

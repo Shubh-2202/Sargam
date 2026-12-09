@@ -565,8 +565,8 @@
 
 .sgd-topbar__searchbox form > input:focus {
   background: rgba(18, 18, 18, 0.86) !important;
-  border-color: rgba(255, 255, 255, 0.34) !important;
-  box-shadow: 0 0 0 2px rgba(229, 9, 20, 0.45), 0 2px 18px rgba(0, 0, 0, 0.3);
+  border-color: rgba(255, 255, 255, 0.3) !important;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 2px 18px rgba(0, 0, 0, 0.3);
 }
 
 .sgd-topbar__searchbox .material-symbols-outlined {
@@ -1768,6 +1768,35 @@
   font-size: 10px;
   color: var(--d-muted);
   font-variant-numeric: tabular-nums;
+}
+
+.sgd-np__queue-artist-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 4px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--d-card);
+  color: var(--d-text);
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.sgd-np__queue-artist-card:hover {
+  background: var(--d-card-hover);
+}
+
+.sgd-np__queue-artist-name {
+  margin: 4px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .sgd-np__empty {
