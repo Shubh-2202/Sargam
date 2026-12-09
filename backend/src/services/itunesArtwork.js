@@ -42,15 +42,9 @@ function cacheSet(key, url) {
   if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value)
 }
 
-/** YouTube titles carry uploader noise that iTunes titles never do. */
-export function cleanTitle(title) {
-  const raw = String(title || '')
-  // Work on the part before the first pipe — uploader names and cast lists
-  // live after it. Split on the pipe BEFORE any parenthesis surgery so a
-  // legitimate "Artist (From ...)" segment is never destroyed.
-  const head = raw.split('|')[0]
-
-  return head
+/** Strip uploader noise from a single title segment. */
+function cleanSegment(segment) {
+  return String(segment || '')
     .replace(/\((?:official\s*)?(?:music\s*)?(?:video|audio)\)/gi, '')
     .replace(/\[(?:official\s*)?(?:music\s*)?(?:video|audio)\]/gi, '')
     .replace(/\((?:slowed|reverb|lofi|lo-?fi)[^)]*\)/gi, '')
@@ -68,6 +62,22 @@ export function cleanTitle(title) {
     .replace(/\s*[-–—:]\s*$/g, '')
     .replace(/\s{2,}/g, ' ')
     .trim()
+}
+
+/** A segment that is nothing but a label ("Song", "Lyrical") is not a title. */
+const BARE_LABEL = /^(?:songs?|lyrical|lyrics?|audio|video|music|official(?:\s+video)?|hd|4k|8k|full\s+song)$/i
+
+/** YouTube titles carry uploader noise that iTunes titles never do. */
+export function cleanTitle(title) {
+  // Cast lists and uploader names live after a pipe. Some uploads also lead
+  // with a bare label ("Lyrical | Song Name"), so take the first segment that
+  // still has a real title left after cleaning instead of blindly taking [0].
+  const segments = String(title || '').split('|')
+  for (const segment of segments) {
+    const cleaned = cleanSegment(segment)
+    if (cleaned && !BARE_LABEL.test(cleaned)) return cleaned
+  }
+  return ''
 }
 
 /** "T-Series and 3 more" -> "T-Series" */
