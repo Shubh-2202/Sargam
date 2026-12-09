@@ -24,18 +24,19 @@ export function setEqElement(el) {
 export function readEqSettings() {
   try {
     const raw = localStorage.getItem(EQ_STORAGE_KEY)
-    if (!raw) return { enabled: false, gains: [...DEFAULT_EQ_GAINS] }
+    if (!raw) return { enabled: false, preset: 'flat', gains: [...DEFAULT_EQ_GAINS] }
     const parsed = JSON.parse(raw)
     const gains = Array.isArray(parsed?.gains) ? parsed.gains : DEFAULT_EQ_GAINS
     return {
       enabled: Boolean(parsed?.enabled),
+      preset: typeof parsed?.preset === 'string' ? parsed.preset : 'manual',
       gains: EQ_FREQUENCIES.map((_, i) => {
         const value = Number(gains[i])
         return Number.isFinite(value) ? Math.max(-12, Math.min(12, value)) : 0
       }),
     }
   } catch {
-    return { enabled: false, gains: [...DEFAULT_EQ_GAINS] }
+    return { enabled: false, preset: 'flat', gains: [...DEFAULT_EQ_GAINS] }
   }
 }
 

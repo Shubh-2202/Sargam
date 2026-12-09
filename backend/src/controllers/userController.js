@@ -23,6 +23,13 @@ export const updateSettingsSchema = z.object({
   shareActivity: z.boolean().optional(),
   releaseAlerts: z.boolean().optional(),
   emailNotifications: z.boolean().optional(),
+  equalizer: z
+    .object({
+      enabled: z.boolean(),
+      preset: z.string().max(30),
+      gains: z.array(z.number().min(-12).max(12)).length(6),
+    })
+    .optional(),
 })
 
 function publicUser(user) {

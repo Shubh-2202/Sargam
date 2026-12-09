@@ -16,6 +16,11 @@ const settingsSchema = new mongoose.Schema(
     shareActivity: { type: Boolean, default: true },
     releaseAlerts: { type: Boolean, default: true },
     emailNotifications: { type: Boolean, default: false },
+    equalizer: {
+      enabled: { type: Boolean, default: false },
+      preset: { type: String, default: 'flat' },
+      gains: { type: [Number], default: () => [0, 0, 0, 0, 0, 0] },
+    },
   },
   { _id: false }
 )

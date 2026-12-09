@@ -247,6 +247,14 @@ const COMPOSITIONS = {
     { name: 'equalizer', bottom: '6vh', right: '12vw', width: '9vw', rotate: -4, opacity: 0.44 },
     { name: 'heart', bottom: '-4vh', left: '38vw', width: '8vw', rotate: -12, opacity: 0.4 },
   ],
+  liked: [
+    { name: 'headphones', top: '-5vh', right: '-4vw', width: '21vw', rotate: 12, opacity: 0.34 },
+    { name: 'notes', top: '14vh', left: '-3vw', width: '14vw', rotate: -10, opacity: 0.46 },
+    { name: 'vinyl', top: '44vh', right: '-6vw', width: '18vw', rotate: 12, opacity: 0.32 },
+    { name: 'heart', bottom: '22vh', left: '-4vw', width: '13vw', rotate: -8, opacity: 0.44 },
+    { name: 'crown', top: '3vh', right: '10vw', width: '9vw', rotate: 8, opacity: 0.44 },
+    { name: 'sparkles', bottom: '8vh', right: '2vw', width: '10vw', rotate: 12, opacity: 0.4 },
+  ],
   detail: [
     { name: 'vinyl', top: '-8vh', right: '18vw', width: '18vw', rotate: 10, opacity: 0.32 },
     { name: 'guitar', top: '12vh', left: '-7vw', width: '15vw', rotate: -14, opacity: 0.38 },

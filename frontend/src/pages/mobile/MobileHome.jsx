@@ -12,16 +12,12 @@ import { MobilePage, SectionHead, MediaCarouselCard, ShortcutTile, RowSkeleton }
 
 /** The discovery rows shown on Home, in the order the design specifies. */
 const HOME_ROWS = [
-  'on-repeat',
-  'desi-after-dark',
-  'after-hours',
-  'pop-culture',
-  'bass-bhangra',
-  'indie-playground',
-  'bollywood-edit',
-  'rnb-therapy',
-  'main-character',
-  'time-machine',
+  'raatnama',
+  'sukoon',
+  'aks',
+  'safarnama',
+  'ishq-theory',
+  'mehfil',
 ]
 
 const CATEGORY_BY_ID = Object.fromEntries(DISCOVERY_CATEGORIES.map((c) => [c.id, c]))
@@ -58,7 +54,7 @@ export default function MobileHome() {
         if (!alive || !tracks.length) return
         setRows((prev) => ({ ...prev, [category.id]: tracks }))
       },
-      { limit: 11 }
+      { limit: 6 }
     )
     return () => {
       alive = false
@@ -231,20 +227,9 @@ export default function MobileHome() {
             </section>
           )}
 
-          {/* Trending */}
+          {/* Right now — the live trending feed */}
           <section className="sgm-section">
-            <SectionHead
-              title="Trending songs"
-              action={
-                <button
-                  type="button"
-                  className="sgm-section__cta sgm-section__cta--accent"
-                  onClick={() => navigate('/explore')}
-                >
-                  Top India
-                </button>
-              }
-            />
+            <SectionHead title="Right now" />
             {loading ? (
               <RowSkeleton count={3} />
             ) : error ? (

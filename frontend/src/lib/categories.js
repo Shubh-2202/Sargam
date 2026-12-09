@@ -1,27 +1,19 @@
 /**
- * Music discovery categories.
+ * Music discovery collections.
  *
  * One shared definition used by the desktop and mobile Home and Search screens.
- * Every entry maps to a real provider query — no fabricated tracks and no
- * generated category artwork: tiles reuse the official artwork of the tracks the
- * category actually returns.
+ * Each collection is organized by mood rather than language, and every entry
+ * maps to a real provider query — no fabricated tracks and no generated
+ * category artwork: tiles reuse the official artwork of the tracks the
+ * collection actually returns.
  */
 export const DISCOVERY_CATEGORIES = [
-  { id: 'desi-after-dark', title: 'Desi After Dark', query: 'hindi late night songs' },
-  { id: 'dil-se', title: 'Dil Se, Always', query: 'hindi romantic songs' },
-  { id: 'bass-bhangra', title: 'Bass & Bhangra', query: 'punjabi bhangra songs' },
-  { id: 'bollywood-edit', title: 'The Bollywood Edit', query: 'bollywood new songs 2024' },
-  { id: 'on-repeat', title: "What's On Repeat", query: 'hindi hit songs' },
-  { id: 'after-hours', title: 'After Hours', query: 'hindi chill songs' },
-  { id: 'pop-culture', title: 'Pop Culture', query: 'hindi pop songs' },
-  { id: 'indie-playground', title: 'Indie Playground', query: 'indie hindi songs' },
-  { id: 'rnb-therapy', title: 'R&B Therapy', query: 'hindi r and b songs' },
-  { id: 'main-character', title: 'Main Character Energy', query: 'hindi upbeat songs' },
-  { id: 'time-machine', title: 'Time Machine', query: 'hindi retro songs 90s' },
-  { id: 'global-top-hits', title: 'Global Top Hits', query: 'global top hits songs' },
-  { id: 'electronic-pulse', title: 'Electronic Pulse', query: 'hindi edm songs' },
-  { id: 'alternative-universe', title: 'Alternative Universe', query: 'alternative hindi songs' },
-  { id: 'english-throwbacks', title: 'English Throwbacks', query: 'english throwback songs 2000s' },
+  { id: 'raatnama', title: 'Raatnama', query: 'late night songs' },
+  { id: 'sukoon', title: 'Sukoon', query: 'chill relaxing songs' },
+  { id: 'aks', title: 'Aks', query: 'indie alternative songs' },
+  { id: 'safarnama', title: 'Safarnama', query: 'night drive songs' },
+  { id: 'ishq-theory', title: 'Ishq Theory', query: 'romantic love songs' },
+  { id: 'mehfil', title: 'Mehfil', query: 'timeless classic songs' },
 ]
 
 /**

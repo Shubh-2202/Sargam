@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import MobileNav from './MobileNav'
 import MobileMiniPlayer from './MobileMiniPlayer'
@@ -9,11 +10,14 @@ import DesktopShell from '../desktop/DesktopShell'
 import Doodles from '../decor/Doodles'
 import { useUiStore } from '../../store/uiStore'
 import { usePlayerStore } from '../../store/playerStore'
+import { useAuthStore } from '../../store/authStore'
+import { useAudioStore } from '../../store/audioStore'
 import { useIsMobile } from '../../lib/useMediaQuery'
 
 function doodleVariant(pathname) {
   if (pathname.startsWith('/search')) return 'search'
-  if (pathname.startsWith('/library') || pathname.startsWith('/liked')) return 'library'
+  if (pathname.startsWith('/liked')) return 'liked'
+  if (pathname.startsWith('/library')) return 'library'
   if (pathname.startsWith('/playlist') || pathname.startsWith('/album')) return 'detail'
   if (pathname.startsWith('/artist')) return 'detail'
   if (pathname.startsWith('/profile') || pathname.startsWith('/settings')) return 'profile'
@@ -38,6 +42,15 @@ export default function AppShell() {
   const queueOpen = useUiStore((s) => s.queueOpen)
   const doodlesEnabled = useUiStore((s) => s.doodlesEnabled)
   const hasTrack = usePlayerStore((s) => Boolean(s.current))
+  const user = useAuthStore((s) => s.user)
+  const eqSettings = user?.settings?.equalizer
+
+  // Adopt the account's saved equalizer the first time this user signs in.
+  useEffect(() => {
+    if (user?.id) {
+      useAudioStore.getState().hydrateFromUser(eqSettings, user.id)
+    }
+  }, [user?.id, eqSettings])
 
   // ---- Mobile + tablet (unchanged) -----------------------------------------
   if (isMobile) {
