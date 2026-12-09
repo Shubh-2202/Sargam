@@ -101,6 +101,8 @@ password: sargam123
 | `NODE_ENV` | yes | `development` or `production` |
 | `CROSS_SITE_COOKIE` | no | `true` when frontend and API are on different domains |
 | `ALLOW_MEMORY_FALLBACK` | no | Dev-only in-memory DB fallback. `false` in production |
+| `JIOSAAVN_ARTWORK` | no | India-first artwork fallback (default `true`) |
+| `DEEZER_ARTWORK` | no | Keyless 1000px artwork fallback (default `true`) |
 
 ---
 

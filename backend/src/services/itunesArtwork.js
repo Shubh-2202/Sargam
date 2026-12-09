@@ -39,6 +39,14 @@ const BLOCK_COOLDOWN_MAX_MS = 5 * 60 * 1000
 const BACKGROUND_MAX_WAIT_MS = 5 * 60 * 1000
 const QUEUE_MAX = 500
 
+const JIOSAAVN_ENDPOINT = 'https://www.jiosaavn.com/api.php'
+const DEEZER_ENDPOINT = 'https://api.deezer.com/search'
+const JIOSAAVN_ENABLED = process.env.JIOSAAVN_ARTWORK !== 'false'
+const DEEZER_ENABLED = process.env.DEEZER_ARTWORK !== 'false'
+const FALLBACK_TIMEOUT_MS = 4000
+const JIOSAAVN_INTERVAL_MS = 120
+const DEEZER_INTERVAL_MS = 150
+
 const BROWSER_HEADERS = {
   'User-Agent':
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36',
@@ -112,7 +120,7 @@ function cleanSegment(segment) {
     .replace(/\((?:official\s*)?(?:music\s*)?(?:video|audio)\)/gi, '')
     .replace(/\[(?:official\s*)?(?:music\s*)?(?:video|audio)\]/gi, '')
     .replace(/\((?:slowed|reverb|lofi|lo-?fi)[^)]*\)/gi, '')
-    .replace(/\b(?:full\s*song|lyrical|lyrics?|video\s*song|8k|4k|hd|official\s*video)\b/gi, '')
+    .replace(/\b(?:full\s*(?:audio|video|song)|audio\s*only|video\s*song|lyrical|lyrics?|8k|4k|hd|official\s*video)\b/gi, '')
     .replace(/\b(?:slowed|reverb|slowed\s*\+\s*reverb|lofi|lo-?fi)\b/gi, '')
     .replace(/\s*[-–—:]\s*(?:video|lyric(?:s)?|audio|full\s*song|song)\b.*$/gi, '')
     .replace(/^[A-Z0-9]{2,8}:\s+(?=\S)/, '')
@@ -187,6 +195,139 @@ function upscale(artworkUrl100) {
   if (!artworkUrl100) return ''
   // Apple serves any size by swapping the trailing NxN segment.
   return artworkUrl100.replace(/\/\d+x\d+bb\.(?:jpg|jpeg|png)$/i, '/1000x1000bb.jpg')
+}
+
+/* --------------------------------------------------- fallback matching */
+
+function decodeEntities(text) {
+  return String(text || '')
+    .replace(/&amp;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCharCode(parseInt(n, 16)))
+}
+
+/** JioSaavn serves 50/150px variants; the CDN accepts a 500px request. */
+function upscaleJioSaavn(url) {
+  if (!url) return ''
+  return String(url).replace(/[-/](?:50|150)x(?:50|150)\.(jpg|jpeg|png)$/i, '-500x500.$1')
+}
+
+/** Uploader channels are not useful as search terms. */
+function isLabelArtist(artist) {
+  return /(?:sony|t-series|tseries|universal|zee music|tips|yrf|saregama|speed records|desi music|music world|romance rewind|7clouds|wave music|shemaroo)/i.test(
+    String(artist || '')
+  )
+}
+
+const COMPILATION_PATTERNS = [
+  /\b(?:greatest\s+)?hits?\b/i,
+  /\bbest\s+of\b/i,
+  /\bcollection\b/i,
+  /\bplaylist\b/i,
+  /\bparty\s+(?:mix|songs?|hits?)\b/i,
+  /\btop\s+\d+\b/i,
+  /\b(?:love|romantic|sad)\s+songs?\b/i,
+  /\bwedding\b/i,
+  /\bgarba\b/i,
+  /\bholi\b/i,
+  /\bdiwali\b/i,
+  /\blo-?fi\b/i,
+  /\bslowed\b/i,
+  /\breverb\b/i,
+  /\bremix\b/i,
+  /\bcover\b/i,
+  /\bkaraoke\b/i,
+  /\bjukebox\b/i,
+  /\bnon[- ]?stop\b/i,
+  /\bessentials\b/i,
+  /\bchartbusters?\b/i,
+  /\bcompilation\b/i,
+  /\bmashup\b/i,
+  /\b(?:dance\s+dhamaka|dance\s+vibes|bollywood\s+dance)\b/i,
+  /\b(?:world\s+music\s+day|heartbeats|hot\s+hits|dil\s+se\s+dance)\b/i,
+  /\b(?:couple|bollywood|hindi)\s+dance\b/i,
+  /\bdance\b[^|]*\b(?:bollywood|hindi)\b/i,
+  /\b(?:dance|party|love|sad|chill|lofi|retro|evergreen|trending|viral)\s+(?:hits|songs|mix|playlist|vibes|dhamaka|collection)\b/i,
+]
+
+const VARIANT_RE = /\b(?:lofi|lo-fi|slowed|reverb|remix|cover|karaoke|dance\s+mix|flip|instrumental|unplugged|sad\s+version|female\s+version|male\s+version)\b/i
+
+/**
+ * Rank one provider's candidates.
+ *
+ * Hard requirements: the title must genuinely match and artwork must exist.
+ * Ranking then prefers the original release over compilations and variants,
+ * checks artist overlap, and uses release year as a tiebreaker.
+ */
+function chooseBestCandidate(candidates, wantedTitle, wantedArtist, context = '') {
+  const wanted = normalize(wantedTitle)
+  const contextNorm = normalize(decodeEntities(context))
+  const artistTokens = new Set(
+    normalize(wantedArtist)
+      .split(' ')
+      .filter((word) => word.length > 2)
+  )
+  const queryIsVariant = VARIANT_RE.test(String(wantedTitle || ''))
+  const scored = []
+
+  for (const candidate of candidates) {
+    if (!candidate?.url) continue
+    if (!titleMatches(wantedTitle, candidate.title)) continue
+
+    const candidateNorm = normalize(candidate.title)
+    let score = candidateNorm === wanted ? 100 : 60
+
+    const haystack = `${candidate.album || ''} ${candidate.title || ''}`
+    const compilation = COMPILATION_PATTERNS.some((re) => re.test(haystack))
+    score += compilation ? -20 : 40
+
+    // The original YouTube title often names the film/album ("Bhediya",
+    // "Brahmastra", "Aashiqui 2"). That is the strongest signal for choosing
+    // the original release over a compilation with the same song.
+    const albumNorm = normalize(candidate.album)
+    if (albumNorm.length >= 3 && contextNorm.includes(albumNorm)) score += 30
+
+    const variant = !queryIsVariant && VARIANT_RE.test(candidate.title)
+    if (variant) score -= 35
+
+    if (artistTokens.size > 0) {
+      const artistNorm = normalize(candidate.artistsText)
+      let overlap = 0
+      for (const token of artistTokens) {
+        if (artistNorm.includes(token)) overlap += 1
+      }
+      score += Math.min(20, overlap * 5)
+    }
+
+    scored.push({ ...candidate, score, compilation, variant })
+  }
+
+  if (scored.length === 0) return null
+
+  scored.sort((a, b) => {
+    if (a.compilation !== b.compilation) return a.compilation ? 1 : -1
+    if (a.variant !== b.variant) return a.variant ? 1 : -1
+    if (b.score !== a.score) return b.score - a.score
+    const ay = a.year || 9999
+    const by = b.year || 9999
+    if (ay !== by) return ay - by
+    return a.order - b.order
+  })
+
+  return scored[0]
+}
+
+function chooseBestSource(options) {
+  if (!options.length) return null
+  options.sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score
+    return (b.resolution || 0) - (a.resolution || 0)
+  })
+  return options[0]
 }
 
 /* ------------------------------------------------------- request pacing */
@@ -273,6 +414,198 @@ async function itunesSearch(term, maxWaitMs) {
   }
 }
 
+/* ---------------------------------------------------- fallback providers */
+
+let jioGate = Promise.resolve()
+let jioLastAt = 0
+
+function jiosaavnSearch(params, timeoutMs) {
+  const run = jioGate.then(async () => {
+    const wait = Math.max(0, JIOSAAVN_INTERVAL_MS - (Date.now() - jioLastAt))
+    if (wait > 0) await sleep(wait)
+    jioLastAt = Date.now()
+    const res = await axios.get(JIOSAAVN_ENDPOINT, {
+      params,
+      timeout: Math.max(800, timeoutMs),
+      headers: {
+        ...BROWSER_HEADERS,
+        Accept: 'application/json,text/plain,*/*',
+      },
+    })
+    let data = res.data
+    if (typeof data === 'string') {
+      try {
+        data = JSON.parse(data)
+      } catch {
+        return null
+      }
+    }
+    return data
+  })
+  jioGate = run.catch(() => undefined)
+  return run
+}
+
+/**
+ * JioSaavn: India-first catalog with 500x500 artwork. Unofficial endpoint, so
+ * it is only a fallback and can be disabled with JIOSAAVN_ARTWORK=false.
+ */
+async function resolveJioSaavn(
+  title,
+  artist,
+  { timeoutMs = FALLBACK_TIMEOUT_MS, context = '' } = {}
+) {
+  const base = { source: 'jiosaavn', resolution: 500, score: -1 }
+  if (!JIOSAAVN_ENABLED) return { ...base, url: '', checked: false }
+
+  const deadline = Date.now() + timeoutMs
+  const queries = [title]
+  if (artist && !isLabelArtist(artist)) queries.push(`${title} ${artist}`)
+
+  let checked = false
+  const allCandidates = []
+
+  for (const query of queries) {
+    const left = deadline - Date.now()
+    if (left < 400) break
+
+    try {
+      const data = await jiosaavnSearch(
+        {
+          __call: 'search.getResults',
+          q: query,
+          _format: 'json',
+          _marker: 0,
+          api_version: 4,
+          ctx: 'web6dot0',
+          n: 12,
+          p: 1,
+        },
+        left
+      )
+      if (!data || data.error) continue
+      checked = true
+
+      const rows = Array.isArray(data.results) ? data.results : []
+      rows.forEach((row, order) => {
+        if (!row || (row.type && row.type !== 'song')) return
+        const url = upscaleJioSaavn(row.image)
+        if (!url) return
+        const info = row.more_info || {}
+        allCandidates.push({
+          title: decodeEntities(row.title),
+          album: decodeEntities(info.album || ''),
+          artistsText: decodeEntities(
+            `${row.subtitle || ''} ${info.singer || ''} ${info.music || ''}`
+          ),
+          year: Number(info.year) || 0,
+          url,
+          resolution: 500,
+          order,
+        })
+      })
+    } catch {
+      /* try the next query */
+    }
+  }
+
+  const best = chooseBestCandidate(allCandidates, title, artist, context)
+  if (best) {
+    return {
+      url: best.url,
+      checked: true,
+      source: 'jiosaavn',
+      resolution: 500,
+      score: best.score,
+    }
+  }
+
+  return { ...base, url: '', checked }
+}
+
+let deezerGate = Promise.resolve()
+let deezerLastAt = 0
+
+function deezerSearch(params, timeoutMs) {
+  const run = deezerGate.then(async () => {
+    const wait = Math.max(0, DEEZER_INTERVAL_MS - (Date.now() - deezerLastAt))
+    if (wait > 0) await sleep(wait)
+    deezerLastAt = Date.now()
+    const res = await axios.get(DEEZER_ENDPOINT, {
+      params,
+      timeout: Math.max(800, timeoutMs),
+      headers: BROWSER_HEADERS,
+    })
+    return res.data
+  })
+  deezerGate = run.catch(() => undefined)
+  return run
+}
+
+/**
+ * Deezer: keyless, 1000x1000 covers, strong catalog outside India. Its search
+ * is geo-empty from India, so this is the production (US) counterpart to
+ * JioSaavn. Disable with DEEZER_ARTWORK=false.
+ */
+async function resolveDeezer(
+  title,
+  artist,
+  { timeoutMs = FALLBACK_TIMEOUT_MS, context = '' } = {}
+) {
+  const base = { source: 'deezer', resolution: 1000, score: -1 }
+  if (!DEEZER_ENABLED) return { ...base, url: '', checked: false }
+
+  const deadline = Date.now() + timeoutMs
+  const queries = [title]
+  if (artist && !isLabelArtist(artist)) queries.push(`${title} ${artist}`)
+
+  let checked = false
+  const allCandidates = []
+
+  for (const query of queries) {
+    const left = deadline - Date.now()
+    if (left < 400) break
+
+    try {
+      const data = await deezerSearch({ q: query, limit: 12 }, left)
+      if (!data || data.error) continue
+      checked = true
+
+      const rows = Array.isArray(data.data) ? data.data : []
+      rows.forEach((row, order) => {
+        const url = row?.album?.cover_xl || row?.album?.cover_big || ''
+        if (!row || !url) return
+        allCandidates.push({
+          title: decodeEntities(row.title),
+          album: decodeEntities(row.album?.title || ''),
+          artistsText: decodeEntities(
+            `${row.artist?.name || ''} ${row.album?.artist?.name || ''}`
+          ),
+          year: Number(String(row.release_date || '').slice(0, 4)) || 0,
+          url,
+          resolution: row.album?.cover_xl ? 1000 : 500,
+          order,
+        })
+      })
+    } catch {
+      /* next query */
+    }
+  }
+
+  const best = chooseBestCandidate(allCandidates, title, artist, context)
+  if (best) {
+    return {
+      url: best.url,
+      checked: true,
+      source: 'deezer',
+      resolution: best.resolution,
+      score: best.score,
+    }
+  }
+
+  return { ...base, url: '', checked }
+}
+
 /* ----------------------------------------------------------- resolution */
 
 async function resolveDetailed(title, artist, { maxWaitMs = 0 } = {}) {
@@ -290,20 +623,18 @@ async function resolveDetailed(title, artist, { maxWaitMs = 0 } = {}) {
     return { url: l2, checked: true, source: 'db' }
   }
 
-  const terms = cleanA ? [`${cleanT} ${cleanA}`, cleanT] : [cleanT]
-  let attempted = false
+  const startedAt = Date.now()
+  const remaining = () =>
+    maxWaitMs === Infinity ? Infinity : maxWaitMs - (Date.now() - startedAt)
+  let checked = false
 
+  // 1. iTunes — only consume a token that is immediately available.
+  const terms = cleanA ? [`${cleanT} ${cleanA}`, cleanT] : [cleanT]
   for (const term of terms) {
-    const result = await itunesSearch(term, maxWaitMs)
-    if (result.skipped) {
-      return {
-        url: '',
-        checked: false,
-        source: result.blocked ? 'blocked' : 'deferred',
-      }
-    }
+    const result = await itunesSearch(term, 0)
+    if (result.skipped) break
     if (result.error) continue
-    attempted = true
+    checked = true
 
     for (const row of result.rows) {
       if (!row?.artworkUrl100) continue
@@ -312,20 +643,52 @@ async function resolveDetailed(title, artist, { maxWaitMs = 0 } = {}) {
       if (!url) continue
       cacheSet(key, url)
       await dbSet(key, url, 'itunes')
-      return { url, checked: true, source: 'itunes' }
+      return { url, checked: true, source: 'itunes', resolution: 1000, score: 150 }
     }
   }
 
-  if (!attempted) return { url: '', checked: false, source: 'error' }
+  // 2. JioSaavn + Deezer in parallel. One covers India, the other the US/Render
+  //    region; whichever returns the better match wins.
+  if (remaining() > 200) {
+    const timeout = Math.min(FALLBACK_TIMEOUT_MS, Math.max(1200, remaining()))
+    const results = await Promise.allSettled([
+      resolveJioSaavn(cleanT, cleanA, { timeoutMs: timeout, context: title }),
+      resolveDeezer(cleanT, cleanA, { timeoutMs: timeout, context: title }),
+    ])
 
-  cacheSet(key, '')
-  await dbSet(key, '', 'itunes')
-  return { url: '', checked: true, source: 'miss' }
+    const options = []
+    for (const result of results) {
+      if (result.status !== 'fulfilled') continue
+      if (result.value.checked) checked = true
+      if (result.value.url) options.push(result.value)
+    }
+
+    const best = chooseBestSource(options)
+    if (best?.url) {
+      cacheSet(key, best.url)
+      await dbSet(key, best.url, best.source)
+      return {
+        url: best.url,
+        checked: true,
+        source: best.source,
+        resolution: best.resolution,
+        score: best.score,
+      }
+    }
+  }
+
+  if (checked) {
+    cacheSet(key, '')
+    await dbSet(key, '', 'none')
+    return { url: '', checked: true, source: 'miss' }
+  }
+
+  return { url: '', checked: false, source: 'deferred' }
 }
 
 /** Public single-track resolver (kept for compatibility). */
 export async function resolveAlbumArt(title, artist) {
-  const result = await resolveDetailed(title, artist, { maxWaitMs: 0 })
+  const result = await resolveDetailed(title, artist, { maxWaitMs: 3000 })
   return result.url || ''
 }
 
@@ -405,7 +768,9 @@ export async function attachAlbumArt(
   const deadline = startedAt + budgetMs
   let cursor = 0
   let cached = 0
-  let resolved = 0
+  let itunes = 0
+  let jio = 0
+  let deezer = 0
   let missed = 0
   let deferred = 0
 
@@ -428,7 +793,9 @@ export async function attachAlbumArt(
             mirrors: [track.artwork, ...(track.mirrors || [])].filter(Boolean),
           }
         }
-        if (result.source === 'itunes') resolved += 1
+        if (result.source === 'itunes') itunes += 1
+        else if (result.source === 'jiosaavn') jio += 1
+        else if (result.source === 'deezer') deezer += 1
         else cached += 1
       } else if (!result.checked) {
         deferred += 1
@@ -445,8 +812,8 @@ export async function attachAlbumArt(
 
   console.log(
     `[artwork] tracks=${targets.length} groups=${list.length} cached=${cached} ` +
-      `resolved=${resolved} miss=${missed} deferred=${deferred} ` +
-      `queue=${pending.size} ${Date.now() - startedAt}ms`
+      `itunes=${itunes} jio=${jio} deezer=${deezer} miss=${missed} ` +
+      `deferred=${deferred} queue=${pending.size} ${Date.now() - startedAt}ms`
   )
 
   return out
