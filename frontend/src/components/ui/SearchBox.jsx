@@ -100,7 +100,10 @@ export default function SearchBox({
   const showHistory = term.trim().length === 0
   const showResults = !showHistory
 
-  const items = showHistory ? [] : results
+  const historyItems = history.slice(0, 6)
+  const items = showHistory
+    ? historyItems.map((value) => ({ kind: 'history', value }))
+    : results.map((track) => ({ kind: 'track', track }))
 
   const onKeyDown = (e) => {
     if (e.key === 'ArrowDown' && items.length) {
@@ -112,7 +115,9 @@ export default function SearchBox({
       setActive((i) => Math.max(0, i - 1))
     } else if (e.key === 'Enter') {
       e.preventDefault()
-      if (active >= 0 && items[active]) playSuggestion(items[active])
+      const chosen = active >= 0 ? items[active] : null
+      if (chosen?.kind === 'history') goToResults(chosen.value)
+      else if (chosen?.kind === 'track') playSuggestion(chosen.track)
       else goToResults(term)
     } else if (e.key === 'Escape') {
       setOpen(false)
@@ -125,7 +130,9 @@ export default function SearchBox({
       <form
         onSubmit={(e) => {
           e.preventDefault()
-          if (active >= 0 && items[active]) playSuggestion(items[active])
+          const chosen = active >= 0 ? items[active] : null
+          if (chosen?.kind === 'history') goToResults(chosen.value)
+          else if (chosen?.kind === 'track') playSuggestion(chosen.track)
           else goToResults(term)
         }}
         className="relative flex items-center"
@@ -156,10 +163,10 @@ export default function SearchBox({
       </form>
 
       {open && (showHistory ? history.length > 0 : results.length > 0 || loading) && (
-        <div className="absolute left-0 right-0 mt-gutter-xs rounded-md bg-surface-elevated border border-outline shadow-xl overflow-hidden z-50">
+        <div className="sg-search-menu absolute left-0 right-0 mt-gutter-xs rounded-md bg-surface-elevated border border-outline shadow-xl overflow-hidden z-50">
           {showHistory && (
             <>
-              <div className="flex items-center justify-between px-gutter-md pt-gutter-sm pb-gutter-xs">
+              <div className="sg-search-menu__head flex items-center justify-between px-gutter-md pt-gutter-sm pb-gutter-xs">
                 <span className="font-body text-label-sm text-on-surface-muted uppercase tracking-wider">
                   Recent searches
                 </span>
@@ -171,25 +178,28 @@ export default function SearchBox({
                   Clear
                 </button>
               </div>
-              {history.slice(0, 6).map((h) => (
+              {historyItems.map((h, i) => (
                 <button
                   key={h}
                   type="button"
+                  onMouseEnter={() => setActive(i)}
                   onClick={() => {
                     setTerm(h)
                     goToResults(h)
                   }}
-                  className="w-full flex items-center gap-gutter-sm px-gutter-md py-gutter-sm text-left hover:bg-surface-card transition-colors"
+                  className={`sg-search-row sg-search-row--history w-full flex items-center gap-gutter-sm px-gutter-md py-gutter-sm text-left hover:bg-surface-card transition-colors ${
+                    active === i ? 'bg-surface-card is-active' : ''
+                  }`}
                 >
-                  <span className="material-symbols-outlined text-on-surface-muted text-title-md">history</span>
-                  <span className="font-body text-body-md text-on-surface truncate">{h}</span>
+                  <span className="material-symbols-outlined sg-search-row__icon text-on-surface-muted text-title-md">history</span>
+                  <span className="sg-search-row__text font-body text-body-md text-on-surface truncate">{h}</span>
                 </button>
               ))}
             </>
           )}
 
           {showResults && loading && results.length === 0 && (
-            <div className="px-gutter-md py-gutter-sm font-body text-body-md text-on-surface-muted">
+            <div className="sg-search-menu__hint px-gutter-md py-gutter-sm font-body text-body-md text-on-surface-muted">
               Searching…
             </div>
           )}
@@ -201,8 +211,8 @@ export default function SearchBox({
                 type="button"
                 onMouseEnter={() => setActive(i)}
                 onClick={() => playSuggestion(track)}
-                className={`w-full flex items-center gap-gutter-sm px-gutter-md py-gutter-xs text-left transition-colors ${
-                  active === i ? 'bg-surface-card' : 'hover:bg-surface-card'
+                className={`sg-search-row sg-search-row--result w-full flex items-center gap-gutter-sm px-gutter-md py-gutter-xs text-left transition-colors ${
+                  active === i ? 'bg-surface-card is-active' : 'hover:bg-surface-card'
                 }`}
               >
                 <Artwork
@@ -212,11 +222,11 @@ export default function SearchBox({
                   className="w-9 h-9 shrink-0"
                   rounded="rounded-sm"
                 />
-                <div className="min-w-0 flex-1">
-                  <p className="font-body text-body-md text-on-surface truncate">{track.title}</p>
-                  <p className="font-body text-label-sm text-on-surface-muted truncate">{track.artist}</p>
+                <div className="sg-search-row__body min-w-0 flex-1">
+                  <p className="sg-search-row__title font-body text-body-md text-on-surface truncate">{track.title}</p>
+                  <p className="sg-search-row__artist font-body text-label-sm text-on-surface-muted truncate">{track.artist}</p>
                 </div>
-                <span className="material-symbols-outlined text-on-surface-muted text-title-md ms-fill">
+                <span className="material-symbols-outlined sg-search-row__icon sg-search-row__icon--end text-on-surface-muted text-title-md ms-fill">
                   play_arrow
                 </span>
               </button>
@@ -226,7 +236,7 @@ export default function SearchBox({
             <button
               type="button"
               onClick={() => goToResults(term)}
-              className="w-full px-gutter-md py-gutter-sm text-left font-body text-label-lg text-primary hover:bg-surface-card transition-colors border-t border-outline-variant"
+              className="sg-search-menu__all w-full px-gutter-md py-gutter-sm text-left font-body text-label-lg text-primary hover:bg-surface-card transition-colors border-t border-outline-variant"
             >
               See all results for “{term}”
             </button>
