@@ -21,11 +21,11 @@ function LyricsBlock({ track, currentTime }) {
 
   let body
   if (status === 'loading') {
-    body = <p className="sgd-np__hint">Loading lyrics…</p>
+    body = <p className="sgd-np__lyrics-hint">Loading lyrics…</p>
   } else if (status === 'error') {
-    body = <p className="sgd-np__hint">Couldn&rsquo;t load lyrics right now.</p>
+    body = <p className="sgd-np__lyrics-hint">Couldn&rsquo;t load lyrics right now.</p>
   } else if (status === 'empty' || !lyrics) {
-    body = <p className="sgd-np__hint">No lyrics available for this track.</p>
+    body = <p className="sgd-np__lyrics-hint">No lyrics available for this track.</p>
   } else if (synced.length > 0) {
     body = (
       <div className="sgd-np__lyrics">
@@ -52,8 +52,13 @@ function LyricsBlock({ track, currentTime }) {
   }
 
   return (
-    <section className="sgd-np__block" aria-label="Lyrics">
-      <p className="sgd-np__label" style={{ marginBottom: 8 }}>Lyrics</p>
+    <section className="sgd-np__lyrics-card" aria-label="Lyrics">
+      <div className="sgd-np__lyrics-head">
+        <span className="sgd-np__lyrics-title">Lyrics</span>
+        {synced.length > 0 && (
+          <span className="sgd-np__lyrics-live">Live</span>
+        )}
+      </div>
       {body}
     </section>
   )

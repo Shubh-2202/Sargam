@@ -829,7 +829,7 @@
   padding: 16px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
 }
 
@@ -842,9 +842,9 @@
 
 .sgm-lyrics__title {
   font-family: var(--sgm-body);
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 16px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 15px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: #fff;
@@ -870,7 +870,7 @@
   overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   padding-right: 4px;
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 255, 255, 0.5) transparent;
@@ -892,7 +892,7 @@
   font-weight: 500;
   line-height: 24px;
   letter-spacing: 0;
-  color: rgba(255, 255, 255, 0.82);
+  color: rgba(255, 255, 255, 0.88);
   overflow-wrap: anywhere;
   transition: color 120ms ease-out, font-weight 120ms ease-out;
 }

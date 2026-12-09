@@ -1472,26 +1472,95 @@
   color: var(--d-muted);
 }
 
-/* Lyrics run inside the scrollable right body, so the block is never clipped. */
-.sgd-np__lyrics {
+/* Red lyrics card — same theme and type family as the mobile card. */
+.sgd-np__lyrics-card {
+  flex-shrink: 0;
+  min-width: 0;
+  background: var(--d-primary);
+  color: #fff;
+  border-radius: 12px;
+  padding: 12px 14px;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding-right: 4px;
+}
+
+.sgd-np__lyrics-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sgd-np__lyrics-title {
+  font-family: var(--d-body);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 14px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #fff;
+}
+
+.sgd-np__lyrics-live {
+  background: #fff;
+  color: var(--d-primary);
+  font-family: var(--d-body);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 14px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+/* The right body scrolls; this keeps only very long lyrics contained. */
+.sgd-np__lyrics {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-right: 2px;
+  max-height: 240px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.55) transparent;
+}
+
+.sgd-np__lyrics::-webkit-scrollbar {
+  width: 6px;
+}
+
+.sgd-np__lyrics::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.55);
+  border-radius: 999px;
 }
 
 .sgd-np__lyric {
   margin: 0;
+  font-family: var(--d-body);
   font-size: 13px;
+  font-weight: 500;
   line-height: 1.5;
-  color: var(--d-muted);
-  transition: color 120ms ease-out;
+  color: rgba(255, 255, 255, 0.9);
+  transition: color 120ms ease-out, font-weight 120ms ease-out;
 }
 
 /* The line being sung right now. */
 .sgd-np__lyric.is-active {
-  color: var(--d-text);
-  font-weight: 600;
+  color: #fff;
+  font-weight: 700;
+}
+
+.sgd-np__lyrics-hint {
+  margin: 0;
+  font-family: var(--d-body);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.9);
 }
 
 .sgd-np__progress {
