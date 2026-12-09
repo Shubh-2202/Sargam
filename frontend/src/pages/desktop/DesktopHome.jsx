@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { endpoints } from '../../lib/api'
 import { greeting } from '../../lib/format'
 import { useTrendingFeed } from '../../lib/trendingFeed'
+import { useOnRepeatFeed } from '../../lib/onRepeatFeed'
 import { DISCOVERY_CATEGORIES, fetchCategoryRows } from '../../lib/categories'
 import { useAuthStore } from '../../store/authStore'
 import { useLibraryStore } from '../../store/libraryStore'
@@ -18,7 +19,12 @@ import {
 export default function DesktopHome() {
   const navigate = useNavigate()
   const user = useAuthStore((s) => s.user)
-  const { tracks: trending, loading, error } = useTrendingFeed()
+  const { tracks: trending } = useTrendingFeed()
+  const {
+    tracks: onRepeat,
+    loading: onRepeatLoading,
+    error: onRepeatError,
+  } = useOnRepeatFeed()
   const [rows, setRows] = useState({})
 
   const likedSongs = useLibraryStore((s) => s.likedSongs)
@@ -177,7 +183,7 @@ export default function DesktopHome() {
         </section>
       )}
 
-      {/* Trending */}
+      {/* On Repeat — curated aesthetic/gen-Z tracks */}
       <section className="sgd-section">
         <SectionHead
           title="On Repeat"
@@ -187,13 +193,13 @@ export default function DesktopHome() {
             </button>
           }
         />
-        {loading ? (
+        {onRepeatLoading ? (
           <CardSkeletonGrid count={5} />
-        ) : error ? (
-          <DesktopEmpty icon="cloud_off" title="Can't load music right now" message={error} />
+        ) : onRepeatError ? (
+          <DesktopEmpty icon="cloud_off" title="Can't load music right now" message={onRepeatError} />
         ) : (
           <div className="sgd-grid">
-            {trending.slice(0, 10).map((track, i) => (
+            {onRepeat.slice(0, 12).map((track, i) => (
               <MediaTile
                 key={track.id}
                 title={track.title}
@@ -201,7 +207,7 @@ export default function DesktopHome() {
                 artwork={track.artwork}
                 mirrors={track.mirrors}
                 track={track}
-                tracks={trending}
+                tracks={onRepeat}
                 index={i}
                 onPlay={play}
               />

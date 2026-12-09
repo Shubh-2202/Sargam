@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { endpoints } from '../../lib/api'
 import { greeting } from '../../lib/format'
 import { useTrendingFeed } from '../../lib/trendingFeed'
+import { useOnRepeatFeed } from '../../lib/onRepeatFeed'
 import { DISCOVERY_CATEGORIES, fetchCategoryRows } from '../../lib/categories'
 import { useAuthStore } from '../../store/authStore'
 import { useLibraryStore } from '../../store/libraryStore'
@@ -31,7 +32,12 @@ const CATEGORY_BY_ID = Object.fromEntries(DISCOVERY_CATEGORIES.map((c) => [c.id,
 export default function MobileHome() {
   const navigate = useNavigate()
   const user = useAuthStore((s) => s.user)
-  const { tracks: trending, loading, error } = useTrendingFeed()
+  const { tracks: trending } = useTrendingFeed()
+  const {
+    tracks: onRepeat,
+    loading: onRepeatLoading,
+    error: onRepeatError,
+  } = useOnRepeatFeed()
   const [rows, setRows] = useState({})
   const [activeRow, setActiveRow] = useState('all')
 
@@ -227,20 +233,20 @@ export default function MobileHome() {
             </section>
           )}
 
-          {/* On Repeat — the live trending feed */}
+          {/* On Repeat — curated aesthetic/gen-Z tracks */}
           <section className="sgm-section">
             <SectionHead title="On Repeat" />
-            {loading ? (
+            {onRepeatLoading ? (
               <RowSkeleton count={3} />
-            ) : error ? (
+            ) : onRepeatError ? (
               <div className="sgm-empty">
                 <div className="sgm-empty__icon"><span className="material-symbols-outlined">cloud_off</span></div>
                 <h3 className="sgm-empty__title">Can’t load music</h3>
-                <p className="sgm-empty__text">{error}</p>
+                <p className="sgm-empty__text">{onRepeatError}</p>
               </div>
             ) : (
               <div className="sgm-carousel">
-                {trending.slice(0, 10).map((track, i) => (
+                {onRepeat.slice(0, 12).map((track, i) => (
                   <MediaCarouselCard
                     key={track.id}
                     title={track.title}
@@ -248,7 +254,7 @@ export default function MobileHome() {
                     artwork={track.artwork}
                     mirrors={track.mirrors}
                     track={track}
-                    tracks={trending}
+                    tracks={onRepeat}
                     index={i}
                     onPlay={play}
                   />

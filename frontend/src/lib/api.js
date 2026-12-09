@@ -47,6 +47,7 @@ export const endpoints = {
   search: (q, type = 'all', provider = 'youtube') =>
     api.get('/music/search', { params: { q, type, provider } }),
   trending: (params) => api.get('/music/trending', { params: { provider: 'youtube', ...params } }),
+  onRepeat: (params) => api.get('/music/on-repeat', { params }),
   track: (id, provider = 'youtube') => api.get(`/music/track/${id}`, { params: { provider } }),
   artist: (id) => api.get(`/music/artist/${id}`),
   playlistMeta: (id) => api.get(`/music/playlist/${id}`),
