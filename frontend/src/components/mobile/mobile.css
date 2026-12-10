@@ -1550,9 +1550,9 @@
 
 .sgm-browse__tile {
   position: relative;
-  min-height: 84px;
+  min-height: 108px;
   border-radius: 12px;
-  background: var(--sgm-card);
+  background: var(--sgm-high);
   border: 1px solid var(--sgm-outline);
   overflow: hidden;
   padding: 12px;
@@ -1564,45 +1564,50 @@
   font: inherit;
 }
 
-.sgm-browse__tile img {
-  position: absolute;
-  right: -6px;
-  bottom: -8px;
-  width: 76px;
-  height: 76px;
-  border-radius: 8px;
-  object-fit: cover;
-  display: block;
-  transform: rotate(10deg);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
+/* Cover art fills the entire card; the overlay below keeps the label legible. */
+.sgm-browse__tile img,
 .sgm-browse__art {
   position: absolute;
-  right: 4px;
-  bottom: 0;
-  width: 52px;
-  height: 52px;
-  border-radius: 4px;
-  transform: rotate(12deg) translateY(8px);
-  background: var(--sgm-high);
-  color: var(--sgm-muted);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  object-fit: cover;
+  display: block;
+  transform: none;
+  box-shadow: none;
+  background: transparent;
+  z-index: 0;
+}
+
+.sgm-browse__tile::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    180deg,
+    rgba(9, 9, 9, 0.72) 0%,
+    rgba(9, 9, 9, 0.12) 48%,
+    rgba(9, 9, 9, 0.6) 100%
+  );
+  pointer-events: none;
 }
 
 .sgm-browse__name {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   font-family: var(--sgm-body);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 17px;
-  padding-right: 46px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 18px;
+  letter-spacing: 0.1px;
+  padding-right: 0;
   max-width: 100%;
   overflow-wrap: anywhere;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.7);
 }
 
 /* -------------------------------------------------------------- profile */
