@@ -3,6 +3,22 @@ import { cleanArtist, cleanTitle } from './itunesArtwork.js'
 const VARIANT =
   /\b(cover|rendition|instrumental|karaoke|tribute|mashup|remix|slowed|reverb|lofi|lo-fi|8d|8k|4k|hd|bass boosted|nightcore|lyrics?|lyrical)\b/i
 
+/** Structural junk that is never a single, clean song. */
+const HARD_JUNK =
+  /\b(?:full\s+album|jukebox|non[\s-]?stop|mega\s*mix|dj\s+(?:mix|set)|compilation|medley|1\s*hour|one\s*hour|ringtone|reaction|tutorial|backing\s+track)\b/i
+
+/** Unambiguous low-quality edits, always dropped unless explicitly requested. */
+const STRONG_VERSION =
+  /\b(?:8d(?:\s+audio)?|nightcore|bass\s*boosted|sped\s*up|speed\s*up|slowed(?:\s*\+\s*reverb)?|reverb)\b/i
+
+/** "(Cover)", "[Remix]", "- Live" — a tagged derivative version. */
+const VERSION_TAG =
+  /(?:[\(\[]\s*[^)\]]*\b(?:cover|remix|rendition|tribute|remaster(?:ed)?|instrumental|karaoke|acoustic|live|slowed|reverb|nightcore|sped\s*up|8d)\b[^)\]]*[\)\]])|(?:[-–—]\s*(?:cover|remix|rendition|tribute|instrumental|karaoke|acoustic|live|slowed|reverb|nightcore|sped\s*up|8d)\b)/i
+
+/** The query itself is asking for a derivative version. */
+const VERSION_REQUEST =
+  /\b(?:cover|remix|rendition|tribute|lofi|lo-fi|slowed|reverb|instrumental|karaoke|live|acoustic|8d|nightcore|remaster(?:ed)?|sped\s*up)\b/i
+
 function normalize(text) {
   return String(text || '')
     .toLowerCase()
@@ -54,21 +70,36 @@ export function songKey(track) {
   return normalize(pick) || normalize(raw) || normalize(track.title)
 }
 
-/** Higher is closer to the original/official upload. */
+/** Higher is closer to a clean, official studio upload. */
 function officialScore(track) {
   const title = String(track.title || '')
+  const author = String(track.artist || '')
   let score = 0
 
-  if (/official\s+(?:music\s+)?video/i.test(title)) score += 100
-  else if (/official\s+audio/i.test(title)) score += 90
+  // Auto-generated "Artist - Topic" channels host label-provided audio. This
+  // is the single strongest "this is the real recording" signal.
+  if (/\s-\s*Topic$/i.test(author)) score += 130
+
+  if (/official\s+audio/i.test(title)) score += 110
+  else if (/official\s+(?:music\s+)?video/i.test(title)) score += 100
   else if (/\bofficial\b/i.test(title)) score += 40
 
-  const artist = normalize(cleanArtist(track.artist))
-  if (artist && normalize(title).startsWith(artist)) score += 80
+  if (/\bvevo\b/i.test(author) || /\bvevo\b/i.test(title)) score += 90
 
-  if (/\blyric/i.test(title)) score -= 30
+  const artist = normalize(cleanArtist(author))
+  if (artist && normalize(title).startsWith(artist)) score += 60
+
+  if (/\blyric/i.test(title)) score += 15
   if (VARIANT.test(title)) score -= 50
-  if (Number(track.duration) > 900) score -= 20
+
+  const duration = Number(track.duration) || 0
+  if (duration > 720) score -= 80
+  else if (duration >= 60 && duration <= 420) score += 15
+
+  // Popularity breaks ties between equally official uploads (log-scaled so a
+  // 10M-view upload outranks a 10k-view re-upload without dominating).
+  const views = Number(track.playCount) || 0
+  if (views > 0) score += Math.min(45, Math.round(Math.log10(views) * 9))
 
   return score
 }
@@ -138,4 +169,51 @@ export function diversifySearchTracks(tracks, limit = 20, maxPerSong = 2, query 
     }
   }
   return out
+}
+
+/** Whether a track belongs in a clean, mainstream-quality search. */
+function isHighQuality(track, query) {
+  const title = String(track.title || '')
+  const author = String(track.artist || '')
+  const haystack = `${title} ${author}`
+  const duration = Number(track.duration) || 0
+  const wantsVersion = VERSION_REQUEST.test(query)
+
+  if (HARD_JUNK.test(haystack)) return false
+  if (duration > 0 && (duration < 45 || duration > 720)) return false
+  if (/\b(?:unofficial|fan\s*made|re-?upload)\b/i.test(title)) return false
+  // Drop derivative versions unless the query explicitly asked for one.
+  if (!wantsVersion && (STRONG_VERSION.test(title) || VERSION_TAG.test(title))) {
+    return false
+  }
+
+  return true
+}
+
+/**
+ * Search refinement used by the API.
+ *
+ * `high` (the default) removes compilations, jukeboxes, long mixes and
+ * derivative versions (covers/remixes/slowed/8D…), then groups duplicate
+ * uploads of the same song and keeps the most official recording — the same
+ * "show the real track" behaviour a mainstream music app has.
+ *
+ * `all` keeps every provider hit (legacy behaviour).
+ */
+export function refineSearchTracks(
+  tracks,
+  { limit = 20, query = '', quality = 'high', maxPerSong = 2 } = {}
+) {
+  if (!Array.isArray(tracks) || tracks.length === 0) return []
+
+  let pool = tracks
+  if (quality !== 'all') {
+    const filtered = tracks.filter((track) => isHighQuality(track, query))
+    // Never let the filter empty the page: fall back to the provider ordering.
+    if (filtered.length > 0) pool = filtered
+  }
+
+  // High quality shows one clean cut per song; `all` allows an alternate.
+  const perSong = quality === 'all' ? maxPerSong : 1
+  return diversifySearchTracks(pool, limit, perSong, query)
 }

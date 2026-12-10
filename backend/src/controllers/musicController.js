@@ -1,7 +1,7 @@
 import { audius } from '../services/audius.js'
 import { youtube } from '../services/youtube.js'
 import { attachAlbumArt } from '../services/itunesArtwork.js'
-import { diversifySearchTracks } from '../services/searchResults.js'
+import { refineSearchTracks } from '../services/searchResults.js'
 import { findLyrics } from '../services/lyrics.js'
 import { getCurated, getOnRepeat, isCuratedCollection } from '../services/curated.js'
 import { Library } from '../models/Library.js'
@@ -32,20 +32,26 @@ export const search = asyncHandler(async (req, res) => {
   const type = String(req.query.type || 'all').toLowerCase()
   const limit = Math.min(Number(req.query.limit) || 20, 50)
   const provider = providerOf(req)
+  // High-quality results are the default; `quality=all` restores raw hits.
+  const quality =
+    String(req.query.quality || 'high').toLowerCase() === 'all' ? 'all' : 'high'
 
   if (!q) {
-    return res.json({ query: q, provider, tracks: [], artists: [], playlists: [] })
+    return res.json({ query: q, provider, quality, tracks: [], artists: [], playlists: [] })
   }
 
   if (provider === 'youtube') {
-    // Pull extra hits so duplicate uploads of the same song can be grouped and
-    // capped without leaving the page half-empty.
-    const fetchLimit = Math.min(Math.max(limit * 2, limit + 10), 50)
+    // High-quality filtering drops a lot of junk, so pull a wider net of raw
+    // hits before refining and de-duplicating.
+    const fetchLimit =
+      quality === 'high'
+        ? Math.min(Math.max(limit * 3, 40), 50)
+        : Math.min(Math.max(limit * 2, limit + 10), 50)
     let tracks = await youtube.searchMusic(q, fetchLimit).catch(() => [])
-    tracks = diversifySearchTracks(tracks, limit, 2, q)
+    tracks = refineSearchTracks(tracks, { limit, query: q, quality })
     // Search returns provider thumbnails immediately; square-cover resolution
     // happens on album/playlist surfaces, never on the search critical path.
-    return res.json({ query: q, provider, tracks, artists: [], playlists: [] })
+    return res.json({ query: q, provider, quality, tracks, artists: [], playlists: [] })
   }
 
   const [tracks, artists, playlists] = await Promise.all([

@@ -67,7 +67,7 @@ export default function MobileSearch() {
     setFailed(false)
     try {
       const [main, discover] = await Promise.all([
-        endpoints.search(trimmed, 'tracks', 'youtube', { limit: 30 }),
+        endpoints.search(trimmed, 'tracks', 'youtube', { limit: 30, quality: 'high' }),
         endpoints.search(trimmed, 'all', 'audius').catch(() => ({ data: {} })),
       ])
       if (requestId !== requestRef.current) return

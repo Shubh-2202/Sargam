@@ -52,7 +52,7 @@ export default function DesktopSearch() {
     setSearched(true)
     setFailed(false)
     try {
-      const { data } = await endpoints.search(trimmed, 'tracks', 'youtube', { limit: 30 })
+      const { data } = await endpoints.search(trimmed, 'tracks', 'youtube', { limit: 30, quality: 'high' })
       if (id !== requestRef.current) return
       setTracks(data.tracks || [])
     } catch {
