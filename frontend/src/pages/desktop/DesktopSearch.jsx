@@ -87,8 +87,6 @@ export default function DesktopSearch() {
 
   return (
     <>
-      <h1 className="sgd-page-title">Search</h1>
-
       {loading && <CardSkeletonGrid count={4} />}
 
       {!loading && searched && tracks.length === 0 && (

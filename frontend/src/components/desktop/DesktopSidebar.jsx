@@ -94,8 +94,8 @@ export default function DesktopSidebar({ playlists = [], onCreatePlaylist }) {
     <aside className={`sgd__panel sgd__left ${collapsed ? 'is-collapsed' : ''}`} aria-label="Your library">
       <div className="sgd-left__inner">
         {/* Brand — collapses to just the mark */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-          <Link to="/" className="sgd-brand" style={{ padding: 0 }}>
+        <div className="sgd-left__head">
+          <Link to="/" className="sgd-brand">
             <span className="sgd-brand__mark" aria-hidden="true">S</span>
             {!collapsed && (
               <span className="sgd-brand__text">

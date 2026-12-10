@@ -9,21 +9,20 @@ import { useLyrics, activeLineIndex } from '../../lib/useLyrics'
 import Artwork from '../ui/Artwork'
 import Spinner from '../ui/Spinner'
 import AddToPlaylist from './AddToPlaylist'
-import Doodles from '../decor/Doodles'
-import './playerV2.css'
+import './nowPlaying.css'
 
-function providerLabel(provider) {
-  if (provider === 'youtube') return 'YouTube'
-  if (provider === 'audius') return 'Audius'
-  return provider || 'SARGAM'
-}
-
-function providerIcon(provider) {
-  if (provider === 'youtube') return 'smart_display'
-  if (provider === 'audius') return 'graphic_eq'
-  return 'music_note'
-}
-
+/**
+ * Full-screen desktop player ("Now Playing").
+ *
+ * Visuals mirror the SARGAM Now Playing design:
+ *   - header: brand + "Minimize Player"
+ *   - left card: artwork / title / red lyrics card / scrubber / transport /
+ *     action bar
+ *   - right card: "Next in Queue" with the current row and the up-next list
+ *
+ * All controls drive the single global player store — this file owns no audio
+ * state, and the queue/lyrics are the real ones for the current track.
+ */
 export default function NowPlayingFull() {
   const navigate = useNavigate()
   const open = useUiStore((s) => s.nowPlayingOpen)
@@ -31,25 +30,33 @@ export default function NowPlayingFull() {
   const toggleQueue = useUiStore((s) => s.toggleQueue)
 
   const current = usePlayerStore((s) => s.current)
+  const queue = usePlayerStore((s) => s.queue)
+  const index = usePlayerStore((s) => s.index)
   const isPlaying = usePlayerStore((s) => s.isPlaying)
   const currentTime = usePlayerStore((s) => s.currentTime)
   const duration = usePlayerStore((s) => s.duration)
   const loadingTrack = usePlayerStore((s) => s.loadingTrack)
   const shuffle = usePlayerStore((s) => s.shuffle)
   const repeat = usePlayerStore((s) => s.repeat)
+  const autoplay = usePlayerStore((s) => s.autoplay)
   const toggle = usePlayerStore((s) => s.toggle)
   const next = usePlayerStore((s) => s.next)
   const prev = usePlayerStore((s) => s.prev)
   const seek = usePlayerStore((s) => s.seek)
+  const playQueue = usePlayerStore((s) => s.playQueue)
   const toggleShuffle = usePlayerStore((s) => s.toggleShuffle)
   const cycleRepeat = usePlayerStore((s) => s.cycleRepeat)
+  const setAutoplay = usePlayerStore((s) => s.setAutoplay)
+  const clearQueue = usePlayerStore((s) => s.clearQueue)
 
-  const isLiked = useLibraryStore((s) => (current ? s.isLiked(current.id) : false))
+  const likedSongs = useLibraryStore((s) => s.likedSongs)
   const toggleLike = useLibraryStore((s) => s.toggleLike)
 
   const [menuOpen, setMenuOpen] = useState(false)
   const [toast, setToast] = useState('')
   const menuRef = useRef(null)
+
+  const isLiked = current ? likedSongs.some((t) => t.id === current.id) : false
 
   const flash = useCallback((msg) => {
     setToast(msg)
@@ -57,7 +64,6 @@ export default function NowPlayingFull() {
     flash._t = window.setTimeout(() => setToast(''), 1800)
   }, [])
 
-  // Reset transient panels when the overlay opens/closes or track changes.
   useEffect(() => {
     if (!open) {
       setMenuOpen(false)
@@ -91,7 +97,6 @@ export default function NowPlayingFull() {
     }
   }, [open, menuOpen, close])
 
-  // Lock body scroll while the full-screen player is up.
   useEffect(() => {
     if (!open) return
     const prevOverflow = document.body.style.overflow
@@ -103,9 +108,11 @@ export default function NowPlayingFull() {
 
   if (!open || !current) return null
 
-  const artistLine = current.album
-    ? `${current.artist || 'Unknown artist'} · ${current.album}`
-    : current.artist || 'Unknown artist'
+  const upNext = index >= 0 ? queue.slice(index + 1) : []
+  const queuedSeconds = upNext.reduce((sum, t) => sum + (t.duration || 0), 0)
+  const queuedLabel = `${Math.floor(queuedSeconds / 60)}m ${String(
+    Math.floor(queuedSeconds % 60)
+  ).padStart(2, '0')}s`
 
   const handleLike = () => {
     toggleLike(current)
@@ -120,235 +127,408 @@ export default function NowPlayingFull() {
   }
 
   return (
-    <div className="sgp" role="dialog" aria-modal="true" aria-label="Now playing">
-      {/* Same desktop doodle background as the rest of the app. */}
-      <Doodles variant="nowplaying" kind="desktop" />
+    <div className="sgn" role="dialog" aria-modal="true" aria-label="Now playing">
+      {/* Decorative background motifs (red / charcoal line art). */}
+      <svg
+        aria-hidden="true"
+        className="sgn-decor sgn-decor--waves"
+        viewBox="0 0 120 120"
+        fill="none"
+      >
+        <circle cx="24" cy="60" r="8" stroke="#E50914" strokeWidth="2.5" />
+        <path d="M44 42C52 52 52 68 44 78" stroke="#2E2E2E" strokeWidth="2.5" strokeLinecap="round" />
+        <path d="M62 28C76 46 76 74 62 92" stroke="#2E2E2E" strokeWidth="2.5" strokeLinecap="round" />
+        <path
+          d="M80 14C100 40 100 80 80 106"
+          stroke="#E50914"
+          strokeWidth="2"
+          strokeLinecap="round"
+          opacity="0.6"
+        />
+      </svg>
+
+      <svg
+        aria-hidden="true"
+        className="sgn-decor sgn-decor--mic"
+        viewBox="0 0 100 120"
+        fill="none"
+      >
+        <rect x="34" y="14" width="32" height="52" rx="16" stroke="#2E2E2E" strokeWidth="2.5" />
+        <path
+          d="M22 50C22 66 34 78 50 78C66 78 78 66 78 50"
+          stroke="#E50914"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+        />
+        <line x1="50" y1="78" x2="50" y2="100" stroke="#2E2E2E" strokeWidth="2.5" strokeLinecap="round" />
+        <line x1="32" y1="100" x2="68" y2="100" stroke="#2E2E2E" strokeWidth="2.5" strokeLinecap="round" />
+      </svg>
+
+      <svg
+        aria-hidden="true"
+        className="sgn-decor sgn-decor--eq"
+        viewBox="0 0 160 100"
+        fill="none"
+      >
+        <line x1="20" y1="84" x2="20" y2="54" stroke="#2E2E2E" strokeWidth="3" strokeLinecap="round" />
+        <line x1="44" y1="84" x2="44" y2="30" stroke="#E50914" strokeWidth="3" strokeLinecap="round" />
+        <line x1="68" y1="84" x2="68" y2="16" stroke="#2E2E2E" strokeWidth="3" strokeLinecap="round" />
+        <line x1="92" y1="84" x2="92" y2="38" stroke="#E50914" strokeWidth="3" strokeLinecap="round" />
+        <line x1="116" y1="84" x2="116" y2="58" stroke="#2E2E2E" strokeWidth="3" strokeLinecap="round" />
+        <line x1="8" y1="90" x2="132" y2="82" stroke="#2E2E2E" strokeWidth="2" strokeLinecap="round" />
+      </svg>
 
       {/* Header */}
-      <header className="sgp-header">
-        <div className="sgp-brand">
-          <div className="sgp-brand__mark" aria-hidden="true">S</div>
-          <div className="sgp-brand__text">
-            <span className="sgp-brand__name">SARGAM</span>
-            <span className="sgp-brand__label">Now Playing</span>
+      <header className="sgn-header">
+        <div className="sgn-brand">
+          <div className="sgn-brand__mark" aria-hidden="true">S</div>
+          <div>
+            <p className="sgn-brand__name">SARGAM</p>
+            <p className="sgn-brand__label">NOW PLAYING</p>
           </div>
         </div>
 
         <button
           type="button"
-          className="sgp-minimize"
+          className="sgn-minimize"
           onClick={close}
           aria-label="Minimize player"
         >
-          <span className="material-symbols-outlined sgp-minimize__icon" aria-hidden="true">
-            keyboard_arrow_down
-          </span>
-          <span className="sgp-minimize__text sgp-minimize__text--long">Minimize Player</span>
-          <span className="sgp-minimize__text sgp-minimize__text--short">Minimize</span>
+          <span className="material-symbols-outlined" aria-hidden="true">keyboard_arrow_down</span>
+          <span>Minimize Player</span>
         </button>
       </header>
 
       {/* Stage */}
-      <main className="sgp-main">
-        <div className="sgp-layout sgp-layout--compact">
-          <div className="sgp-compact">
-          {/* Album artwork + track identity */}
-          <div className="sgp-identity">
-            <button
-              type="button"
-              className="sgp-art"
-              onClick={toggle}
-              aria-label={isPlaying ? 'Pause' : 'Play'}
-              style={{ border: 0, padding: 0, background: 'transparent' }}
-            >
-              <Artwork
-                src={current.artwork}
-                mirrors={current.mirrors}
-                alt={current.title}
-                className="sgp-art__img"
-                rounded="rounded-none"
-                icon="music_note"
-              />
-              <span className="sgp-art__badge">
-                <span className="material-symbols-outlined" aria-hidden="true">
-                  {providerIcon(current.provider)}
-                </span>
-                {providerLabel(current.provider)}
-              </span>
-            </button>
-
-            {/* Title / artist + compact lyrics preview */}
-            <div className="sgp-compact__right">
-              <div className="sgp-meta">
-                <div className="sgp-meta__text">
-                  <h1 className="sgp-meta__title" title={current.title}>{current.title}</h1>
-                  <p className="sgp-meta__artist" title={artistLine}>{artistLine}</p>
-                </div>
+      <main className="sgn-main">
+        <div className="sgn-grid">
+          {/* LEFT — player card */}
+          <section className="sgn-card sgn-card--player" aria-label="Active player and lyrics">
+            <div className="sgn-top">
+              <div className="sgn-art">
+                <Artwork
+                  src={current.artwork}
+                  mirrors={current.mirrors}
+                  alt={current.title}
+                  className="w-full h-full"
+                  rounded="rounded-none"
+                  icon="music_note"
+                />
               </div>
 
-              <div className="sgp-lyrics-mini">
-                <FullLyrics track={current} currentTime={currentTime} onSeek={seek} compact />
-                <button
-                  type="button"
-                  className={`sgp-lyrics-like ${isLiked ? 'is-active is-filled' : ''}`}
-                  onClick={handleLike}
-                  aria-label={isLiked ? 'Remove from favorites' : 'Add to favorites'}
-                  aria-pressed={isLiked}
-                >
-                  <span className="material-symbols-outlined" aria-hidden="true">favorite</span>
-                </button>
+              <div className="sgn-top__body">
+                <div className="sgn-meta">
+                  <h1 className="sgn-meta__title" title={current.title}>{current.title}</h1>
+                  <p className="sgn-meta__artist" title={current.artist}>
+                    {current.artist || 'Unknown artist'}
+                  </p>
+                </div>
+
+                <LyricsCard
+                  track={current}
+                  currentTime={currentTime}
+                  onSeek={seek}
+                  liked={isLiked}
+                  onLike={handleLike}
+                />
               </div>
             </div>
-          </div>
 
-          {/* Scrubber */}
-          <V2Scrubber currentTime={currentTime} duration={duration} onSeek={seek} />
+            <SgnScrubber currentTime={currentTime} duration={duration} onSeek={seek} />
 
-          {/* Transport */}
-          <div className="sgp-transport">
-            <button
-              type="button"
-              className={`sgp-iconbtn sgp-transport__btn ${shuffle ? 'is-active' : ''}`}
-              onClick={toggleShuffle}
-              aria-label="Shuffle"
-              aria-pressed={shuffle}
-            >
-              <span className="material-symbols-outlined" aria-hidden="true">shuffle</span>
-            </button>
-
-            <button
-              type="button"
-              className="sgp-iconbtn sgp-transport__btn sgp-transport__btn--skip"
-              onClick={prev}
-              aria-label="Previous track"
-            >
-              <span className="material-symbols-outlined" aria-hidden="true">skip_previous</span>
-            </button>
-
-            <button
-              type="button"
-              className={`sgp-play ${loadingTrack ? 'is-loading' : ''}`}
-              onClick={toggle}
-              aria-label={isPlaying ? 'Pause' : 'Play'}
-            >
-              {loadingTrack ? (
-                <Spinner light size={30} />
-              ) : (
-                <span className="material-symbols-outlined" aria-hidden="true">
-                  {isPlaying ? 'pause' : 'play_arrow'}
-                </span>
-              )}
-            </button>
-
-            <VolumeControl variant="transport" />
-
-            <button
-              type="button"
-              className="sgp-iconbtn sgp-transport__btn sgp-transport__btn--skip"
-              onClick={() => next(false)}
-              aria-label="Next track"
-            >
-              <span className="material-symbols-outlined" aria-hidden="true">skip_next</span>
-            </button>
-
-            <button
-              type="button"
-              className={`sgp-iconbtn sgp-transport__btn ${repeat !== 'off' ? 'is-active' : ''}`}
-              onClick={cycleRepeat}
-              aria-label={`Repeat: ${repeat}`}
-            >
-              <span className="material-symbols-outlined" aria-hidden="true">
-                {repeat === 'one' ? 'repeat_one' : 'repeat'}
-              </span>
-            </button>
-          </div>
-
-          <div className="sgp-divider" />
-
-          {/* Bottom row */}
-          <div className="sgp-actions">
-            <button
-              type="button"
-              className="sgp-action"
-              onClick={toggleQueue}
-            >
-              <span className="material-symbols-outlined" aria-hidden="true">queue_music</span>
-              <span>Queue</span>
-            </button>
-
-            <AddToPlaylist
-              track={current}
-              buttonClassName="sgp-action sgp-action--icon"
-              panelAlign="center"
-            />
-
-            <button
-              type="button"
-              className="sgp-action sgp-action--icon"
-              aria-label="Connect to device"
-              title="Casting isn't available yet"
-              aria-disabled="true"
-              onClick={() => flash('Casting is coming soon')}
-            >
-              <span className="material-symbols-outlined" aria-hidden="true">cast</span>
-            </button>
-
-            <div className="sgp-menu" ref={menuRef}>
+            <div className="sgn-transport">
               <button
                 type="button"
-                className="sgp-action sgp-action--icon"
-                aria-label="More options"
-                aria-haspopup="menu"
-                aria-expanded={menuOpen}
-                onClick={() => setMenuOpen((v) => !v)}
+                className={`sgn-tbtn ${shuffle ? 'is-active' : ''}`}
+                onClick={toggleShuffle}
+                aria-label="Shuffle"
+                aria-pressed={shuffle}
               >
-                <span className="material-symbols-outlined" aria-hidden="true">more_horiz</span>
+                <span className="material-symbols-outlined" aria-hidden="true">shuffle</span>
               </button>
 
-              {menuOpen && (
-                <div className="sgp-menu__panel" role="menu">
-                  <button type="button" className="sgp-menu__item" role="menuitem" onClick={() => { handleLike(); setMenuOpen(false) }}>
-                    <span className="material-symbols-outlined" aria-hidden="true">favorite</span>
-                    {isLiked ? 'Remove from Liked Songs' : 'Add to Liked Songs'}
-                  </button>
-                  <button type="button" className="sgp-menu__item" role="menuitem" onClick={() => { toggleQueue(); setMenuOpen(false) }}>
-                    <span className="material-symbols-outlined" aria-hidden="true">queue_music</span>
-                    Open queue
-                  </button>
-                  {current.artist && (
-                    <>
-                      <div className="sgp-menu__divider" />
-                      <button type="button" className="sgp-menu__item" role="menuitem" onClick={handleGoToArtist}>
-                        <span className="material-symbols-outlined" aria-hidden="true">person</span>
-                        Go to artist
-                      </button>
-                    </>
-                  )}
-                </div>
-              )}
+              <button
+                type="button"
+                className="sgn-tbtn sgn-tbtn--skip"
+                onClick={prev}
+                aria-label="Previous track"
+              >
+                <span className="material-symbols-outlined" aria-hidden="true">skip_previous</span>
+              </button>
+
+              <button
+                type="button"
+                className={`sgn-play ${loadingTrack ? 'is-loading' : ''}`}
+                onClick={toggle}
+                aria-label={isPlaying ? 'Pause' : 'Play'}
+              >
+                {loadingTrack ? (
+                  <Spinner light size={26} />
+                ) : (
+                  <span className="material-symbols-outlined" aria-hidden="true">
+                    {isPlaying ? 'pause' : 'play_arrow'}
+                  </span>
+                )}
+              </button>
+
+              <VolumeControl />
+
+              <button
+                type="button"
+                className="sgn-tbtn sgn-tbtn--skip"
+                onClick={() => next(false)}
+                aria-label="Next track"
+              >
+                <span className="material-symbols-outlined" aria-hidden="true">skip_next</span>
+              </button>
+
+              <button
+                type="button"
+                className={`sgn-tbtn ${repeat !== 'off' ? 'is-active' : ''}`}
+                onClick={cycleRepeat}
+                aria-label={`Repeat: ${repeat}`}
+              >
+                <span className="material-symbols-outlined" aria-hidden="true">
+                  {repeat === 'one' ? 'repeat_one' : 'repeat'}
+                </span>
+              </button>
             </div>
-          </div>
+
+            <div className="sgn-actions">
+              <button type="button" className="sgn-action sgn-action--queue" onClick={toggleQueue}>
+                <span className="material-symbols-outlined" aria-hidden="true">queue_music</span>
+                <span>Queue</span>
+              </button>
+
+              <AddToPlaylist
+                track={current}
+                buttonClassName="sgn-action sgn-action--icon"
+                panelAlign="center"
+              />
+
+              <button
+                type="button"
+                className="sgn-action sgn-action--icon"
+                aria-label="Cast to device"
+                title="Casting isn't available yet"
+                aria-disabled="true"
+                onClick={() => flash('Casting is coming soon')}
+              >
+                <span className="material-symbols-outlined" aria-hidden="true">cast</span>
+              </button>
+
+              <div className="sgn-menu" ref={menuRef}>
+                <button
+                  type="button"
+                  className="sgn-action sgn-action--icon"
+                  aria-label="More options"
+                  aria-haspopup="menu"
+                  aria-expanded={menuOpen}
+                  onClick={() => setMenuOpen((v) => !v)}
+                >
+                  <span className="material-symbols-outlined" aria-hidden="true">more_horiz</span>
+                </button>
+
+                {menuOpen && (
+                  <div className="sgn-menu__panel" role="menu">
+                    <button
+                      type="button"
+                      className="sgn-menu__item"
+                      role="menuitem"
+                      onClick={() => { handleLike(); setMenuOpen(false) }}
+                    >
+                      <span className="material-symbols-outlined" aria-hidden="true">favorite</span>
+                      {isLiked ? 'Remove from Liked Songs' : 'Add to Liked Songs'}
+                    </button>
+                    <button
+                      type="button"
+                      className="sgn-menu__item"
+                      role="menuitem"
+                      onClick={() => { toggleQueue(); setMenuOpen(false) }}
+                    >
+                      <span className="material-symbols-outlined" aria-hidden="true">queue_music</span>
+                      Open queue
+                    </button>
+                    {current.artist && (
+                      <>
+                        <div className="sgn-menu__divider" />
+                        <button
+                          type="button"
+                          className="sgn-menu__item"
+                          role="menuitem"
+                          onClick={handleGoToArtist}
+                        >
+                          <span className="material-symbols-outlined" aria-hidden="true">person</span>
+                          Go to artist
+                        </button>
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          </section>
+
+          {/* RIGHT — next in queue */}
+          <aside className="sgn-card sgn-card--queue" aria-label="Up next queue">
+            <div className="sgn-queue__top">
+              <div className="sgn-queue__head">
+                <div>
+                  <h2 className="sgn-queue__title">Next in Queue</h2>
+                  <p className="sgn-queue__sub">
+                    {current.album ? `Playing from ${current.album}` : 'Playing from your queue'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className={`sgn-autoplay ${autoplay ? 'is-on' : ''}`}
+                  onClick={() => setAutoplay(!autoplay)}
+                  aria-pressed={autoplay}
+                  title={autoplay ? 'Autoplay is on' : 'Autoplay is off'}
+                >
+                  <span className="sgn-autoplay__dot" aria-hidden="true" />
+                  <span>Autoplay</span>
+                </button>
+              </div>
+
+              <div className="sgn-queue__block">
+                <span className="sgn-queue__label">Now Playing</span>
+                <div className="sgn-queue__now">
+                  <div className="sgn-queue__now-body">
+                    <span className="sgn-queue__now-art">
+                      <Artwork
+                        src={current.artwork}
+                        mirrors={current.mirrors}
+                        alt=""
+                        className="w-full h-full"
+                        rounded="rounded-none"
+                      />
+                    </span>
+                    <div className="sgn-queue__names">
+                      <p className="sgn-queue__name" title={current.title}>{current.title}</p>
+                      <p className="sgn-queue__artist" title={current.artist}>
+                        {current.artist || 'Unknown artist'}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="sgn-queue__now-right">
+                    <span
+                      className="material-symbols-outlined sgn-queue__eq"
+                      aria-hidden="true"
+                      style={{ fontVariationSettings: "'FILL' 1" }}
+                    >
+                      equalizer
+                    </span>
+                    <span className="sgn-queue__time">{secondsToTime(duration || current.duration || 0)}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="sgn-queue__block sgn-queue__block--list">
+                <div className="sgn-queue__list-head">
+                  <span className="sgn-queue__label">Up Next</span>
+                  <button
+                    type="button"
+                    className="sgn-queue__clear"
+                    onClick={clearQueue}
+                    disabled={upNext.length === 0}
+                  >
+                    Clear queue
+                  </button>
+                </div>
+
+                {upNext.length === 0 ? (
+                  <p className="sgn-queue__empty">Nothing queued after this track.</p>
+                ) : (
+                  <div className="sgn-queue__list">
+                    {upNext.map((track, i) => (
+                      <div
+                        key={`${track.id}-${i}`}
+                        className="sgn-queue__row"
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => playQueue(queue, index + 1 + i)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault()
+                            playQueue(queue, index + 1 + i)
+                          }
+                        }}
+                        aria-label={`Play ${track.title}`}
+                      >
+                        <span className="sgn-queue__body">
+                          <span className="sgn-queue__index">{i + 1}</span>
+                          <span className="sgn-queue__art">
+                            <Artwork
+                              src={track.artwork}
+                              mirrors={track.mirrors}
+                              alt=""
+                              className="w-full h-full"
+                              rounded="rounded-none"
+                            />
+                          </span>
+                          <span className="sgn-queue__names">
+                            <span className="sgn-queue__name" title={track.title}>{track.title}</span>
+                            <span className="sgn-queue__artist" title={track.artist}>
+                              {track.artist || 'Unknown artist'}
+                            </span>
+                          </span>
+                        </span>
+                        <span className="sgn-queue__row-right">
+                          <span
+                            className="material-symbols-outlined sgn-queue__play"
+                            aria-hidden="true"
+                            style={{ fontVariationSettings: "'FILL' 1" }}
+                          >
+                            play_arrow
+                          </span>
+                          <span className="sgn-queue__time">
+                            {track.duration ? secondsToTime(track.duration) : '--:--'}
+                          </span>
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="sgn-queue__footer">
+              <span className="sgn-queue__count">
+                {upNext.length} {upNext.length === 1 ? 'track' : 'tracks'} queued • {queuedLabel}
+              </span>
+              <AddToPlaylist
+                track={current}
+                buttonClassName="sgn-queue__add"
+                showLabel
+                label="Add songs"
+                panelAlign="right"
+              />
+            </div>
+          </aside>
         </div>
-      </div>
       </main>
 
-      {toast && <div className="sgp-toast" role="status">{toast}</div>}
+      {toast && <div className="sgn-toast" role="status">{toast}</div>}
     </div>
   )
 }
 
 /**
- * Large lyrics panel for the desktop full-screen player.
- *
- * Auto-scrolls the active line, seeks when a line is clicked, and falls back to
- * plain lyrics when the provider has no timings.
+ * Red lyrics card. Shows the first lyric line in the header (matching the
+ * design), the remaining lines in the body, and follows the active synced line.
  */
-function FullLyrics({ track, currentTime, onSeek, compact = false }) {
+function LyricsCard({ track, currentTime, onSeek, liked, onLike }) {
   const { status, lyrics } = useLyrics(track)
   const synced = lyrics?.syncedLyrics || []
   const active = activeLineIndex(synced, currentTime)
   const bodyRef = useRef(null)
   const activeRef = useRef(null)
+  const [expanded, setExpanded] = useState(false)
+
+  useEffect(() => {
+    setExpanded(false)
+  }, [track?.id])
 
   useEffect(() => {
     const body = bodyRef.current
@@ -361,54 +541,89 @@ function FullLyrics({ track, currentTime, onSeek, compact = false }) {
     body.scrollTo({ top: Math.max(0, target), behavior: 'smooth' })
   }, [active])
 
+  const plainLines = String(lyrics?.plainLyrics || '')
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean)
+
+  let label = 'Lyrics'
   let content
+
   if (status === 'loading') {
-    content = <p className="sgp-lyrics-hint">Loading lyrics…</p>
+    content = <p className="sgn-lyrics__hint">Loading lyrics…</p>
   } else if (status === 'error') {
-    content = <p className="sgp-lyrics-hint">Couldn&rsquo;t load lyrics right now.</p>
-  } else if (status === 'empty' || !lyrics) {
-    content = <p className="sgp-lyrics-hint">No lyrics available for this track.</p>
+    content = <p className="sgn-lyrics__hint">Couldn&rsquo;t load lyrics right now.</p>
   } else if (synced.length > 0) {
-    content = synced.map((line, i) => (
-      <button
-        key={`${line.time}-${i}`}
-        type="button"
-        ref={i === active ? activeRef : null}
-        className={`sgp-lyrics-line sgp-lyrics-line--seek ${i === active ? 'is-active' : ''}`}
-        onClick={() => onSeek?.(line.time)}
-        title={`Seek to ${secondsToTime(Math.floor(line.time))}`}
-        dir="auto"
-      >
-        {line.text || '\u00A0'}
-      </button>
+    // The first line heads the card, so the body starts from the second line.
+    label = synced[0]?.text || 'Lyrics'
+    content = synced.slice(1).map((line, j) => {
+      const i = j + 1
+      return (
+        <button
+          key={`${line.time}-${i}`}
+          type="button"
+          ref={i === active ? activeRef : null}
+          className={`sgn-lyrics__line sgn-lyrics__line--seek ${i === active ? 'is-active' : ''}`}
+          onClick={() => onSeek?.(line.time)}
+          title={`Seek to ${secondsToTime(Math.floor(line.time))}`}
+          dir="auto"
+        >
+          {line.text || '\u00A0'}
+        </button>
+      )
+    })
+  } else if (plainLines.length > 0) {
+    label = plainLines[0]
+    content = plainLines.slice(1).map((text, i) => (
+      <p key={i} className="sgn-lyrics__line is-static" dir="auto">
+        {text}
+      </p>
     ))
   } else {
-    content = String(lyrics.plainLyrics || '')
-      .split('\n')
-      .map((text, i) => (
-        <p key={i} className="sgp-lyrics-line is-static" dir="auto">
-          {text || '\u00A0'}
-        </p>
-      ))
+    content = <p className="sgn-lyrics__hint">No lyrics available for this track.</p>
   }
 
   return (
-    <section className={`sgp-lyrics-card ${compact ? 'is-compact' : ''}`} aria-label="Lyrics">
-      <div className="sgp-lyrics-head">
-        <span className="sgp-lyrics-title">Lyrics</span>
-        {synced.length > 0 && <span className="sgp-lyrics-live">Live</span>}
+    <div className={`sgn-lyrics ${expanded ? 'is-expanded' : ''}`}>
+      <div className="sgn-lyrics__head">
+        <span className="sgn-lyrics__label" dir="auto">{label}</span>
+        <button
+          type="button"
+          className="sgn-lyrics__expand"
+          onClick={() => setExpanded((v) => !v)}
+          aria-label={expanded ? 'Collapse lyrics' : 'Expand lyrics'}
+          aria-expanded={expanded}
+        >
+          <span className="material-symbols-outlined" aria-hidden="true">
+            {expanded ? 'unfold_less' : 'unfold_more'}
+          </span>
+        </button>
       </div>
-      <div
-        className={`sgp-lyrics-body ${synced.length > 0 ? 'is-synced' : 'is-static'}`}
-        ref={bodyRef}
-      >
-        {content}
+
+      <div className="sgn-lyrics__body" ref={bodyRef}>{content}</div>
+
+      <div className="sgn-lyrics__foot">
+        <button
+          type="button"
+          className={`sgn-lyrics__like ${liked ? 'is-liked' : ''}`}
+          onClick={onLike}
+          aria-label={liked ? 'Remove from Liked Songs' : 'Add to Liked Songs'}
+          aria-pressed={liked}
+        >
+          <span
+            className="material-symbols-outlined"
+            aria-hidden="true"
+            style={liked ? { fontVariationSettings: "'FILL' 1" } : undefined}
+          >
+            favorite
+          </span>
+        </button>
       </div>
-    </section>
+    </div>
   )
 }
 
-/* Volume control for the V2 player — sits beside Play/Pause, reveals a slider. */
+/* Volume control — icon in the transport row, slider in a popover. */
 function VolumeControl() {
   const volume = usePlayerStore((s) => s.volume)
   const muted = usePlayerStore((s) => s.muted)
@@ -419,10 +634,8 @@ function VolumeControl() {
   const wrapRef = useRef(null)
   const lastNonZero = useRef(volume > 0 ? volume : 0.75)
 
-  // Effective volume shown on the slider (0 while muted).
   const shown = muted ? 0 : volume
-  const icon =
-    muted || volume === 0 ? 'volume_off' : volume < 0.5 ? 'volume_down' : 'volume_up'
+  const icon = muted || volume === 0 ? 'volume_off' : volume < 0.5 ? 'volume_down' : 'volume_up'
 
   useEffect(() => {
     if (!open) return
@@ -432,8 +645,6 @@ function VolumeControl() {
     document.addEventListener('mousedown', onDown)
     return () => document.removeEventListener('mousedown', onDown)
   }, [open])
-
-  const handleIconClick = () => setOpen((v) => !v)
 
   const handleMute = () => {
     if (muted || volume === 0) {
@@ -445,11 +656,11 @@ function VolumeControl() {
   }
 
   return (
-    <div className="sgp-volume-wrap" ref={wrapRef}>
+    <div className="sgn-volume" ref={wrapRef}>
       <button
         type="button"
-        className="sgp-iconbtn sgp-volume__btn"
-        onClick={handleIconClick}
+        className="sgn-tbtn"
+        onClick={() => setOpen((v) => !v)}
         aria-label="Volume"
         aria-expanded={open}
       >
@@ -457,10 +668,10 @@ function VolumeControl() {
       </button>
 
       {open && (
-        <div className="sgp-volume__popover" role="group" aria-label="Volume">
+        <div className="sgn-volume__popover" role="group" aria-label="Volume">
           <button
             type="button"
-            className="sgp-iconbtn sgp-volume__mute"
+            className="sgn-volume__mute"
             onClick={handleMute}
             aria-label={muted || volume === 0 ? 'Unmute' : 'Mute'}
           >
@@ -473,7 +684,6 @@ function VolumeControl() {
   )
 }
 
-/* Draggable/keyboard-accessible volume rail shared by desktop + mobile. */
 function VolumeSlider({ value, onChange }) {
   const railRef = useRef(null)
   const [dragging, setDragging] = useState(false)
@@ -522,7 +732,7 @@ function VolumeSlider({ value, onChange }) {
   return (
     <div
       ref={railRef}
-      className="sgp-volume__slider"
+      className="sgn-volume__slider"
       role="slider"
       tabIndex={0}
       aria-label="Volume"
@@ -538,16 +748,16 @@ function VolumeSlider({ value, onChange }) {
       onPointerUp={(e) => end(e.clientX)}
       onPointerCancel={(e) => end(e.clientX)}
     >
-      <div className="sgp-volume__track">
-        <div className="sgp-volume__fill" style={{ width: `${pct}%` }} />
-        <span className="sgp-volume__thumb" style={{ left: `${pct}%` }} />
+      <div className="sgn-volume__track">
+        <div className="sgn-volume__fill" style={{ width: `${pct}%` }} />
+        <span className="sgn-volume__thumb" style={{ left: `${pct}%` }} />
       </div>
     </div>
   )
 }
 
-/* Drag/keyboard seek scrubber tailored to the V2 rail. */
-function V2Scrubber({ currentTime, duration, onSeek }) {
+/* Seek scrubber styled like the design rail. */
+function SgnScrubber({ currentTime, duration, onSeek }) {
   const railRef = useRef(null)
   const [dragging, setDragging] = useState(false)
   const [preview, setPreview] = useState(0)
@@ -600,10 +810,10 @@ function V2Scrubber({ currentTime, duration, onSeek }) {
   }
 
   return (
-    <div className="sgp-progress">
+    <div className="sgn-progress">
       <div
         ref={railRef}
-        className="sgp-progress__rail"
+        className="sgn-progress__rail"
         role="slider"
         tabIndex={0}
         aria-label="Seek track position"
@@ -620,11 +830,11 @@ function V2Scrubber({ currentTime, duration, onSeek }) {
         onPointerUp={(e) => end(e.clientX)}
         onPointerCancel={(e) => end(e.clientX)}
       >
-        <div className="sgp-progress__fill" style={{ width: `${pct}%` }}>
-          <span className="sgp-progress__knob" style={{ left: '100%' }} />
+        <div className="sgn-progress__fill" style={{ width: `${pct}%` }}>
+          <span className="sgn-progress__knob" />
         </div>
       </div>
-      <div className="sgp-progress__times">
+      <div className="sgn-progress__times">
         <span>{secondsToTime(Math.floor(time || 0))}</span>
         <span>{secondsToTime(Math.floor(duration || 0))}</span>
       </div>

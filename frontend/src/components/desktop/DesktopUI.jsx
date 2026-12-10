@@ -127,6 +127,7 @@ export function TrackListRow({
   liked,
   onPlay,
   onLike,
+  onRemove,
   showAlbum = false,
 }) {
   return (
@@ -164,6 +165,20 @@ export function TrackListRow({
       <span className="sgd-track__album">{showAlbum ? track.album || '—' : ''}</span>
 
       <span className="sgd-track__actions">
+        {onRemove && (
+          <button
+            type="button"
+            className="sgd-track__remove"
+            onClick={(e) => {
+              e.stopPropagation()
+              onRemove(track)
+            }}
+            aria-label={`Remove ${track.title} from playlist`}
+            title="Remove from playlist"
+          >
+            <span className="material-symbols-outlined" aria-hidden="true">remove_circle</span>
+          </button>
+        )}
         {onLike && (
           <button
             type="button"

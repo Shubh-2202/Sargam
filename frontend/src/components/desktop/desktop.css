@@ -88,7 +88,7 @@
 }
 
 .sgd__left.is-collapsed {
-  width: 76px;
+  width: 72px;
 }
 
 /* CENTRE — the only vertically scrollable column. */
@@ -175,6 +175,45 @@
   min-height: 0;
   flex: 1;
   overflow: hidden;
+}
+
+.sgd-left__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* Collapsed rail: everything centres in a still-visible column so the expand
+   control never gets clipped at the edge. */
+.sgd__left.is-collapsed .sgd-left__inner {
+  padding: 12px 8px;
+  align-items: center;
+  gap: 12px;
+}
+
+.sgd__left.is-collapsed .sgd-left__head {
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+}
+
+.sgd__left.is-collapsed .sgd-brand {
+  padding: 0;
+  justify-content: center;
+}
+
+.sgd__left.is-collapsed .sgd-nav {
+  width: 100%;
+  align-items: center;
+}
+
+.sgd__left.is-collapsed .sgd-nav__item {
+  width: 100%;
+  justify-content: center;
+  padding: 10px;
+  gap: 0;
 }
 
 .sgd-brand {
@@ -1414,6 +1453,35 @@
   align-items: center;
   justify-content: flex-end;
   gap: 4px;
+}
+
+.sgd-track__remove {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  color: var(--d-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color 150ms ease-out, background 150ms ease-out;
+}
+
+.sgd-track__remove:hover {
+  color: #ff5449;
+  background: rgba(255, 84, 73, 0.12);
+}
+
+.sgd-track__remove:focus-visible {
+  outline: 2px solid #ff5449;
+  outline-offset: 2px;
+}
+
+.sgd-track__remove .material-symbols-outlined {
+  font-size: 18px;
 }
 
 .sgd-like {

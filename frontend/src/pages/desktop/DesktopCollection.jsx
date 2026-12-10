@@ -23,6 +23,7 @@ export default function DesktopCollection({ kind = 'playlist' }) {
   const [reloadToken, setReloadToken] = useState(0)
   const [coverBusy, setCoverBusy] = useState(false)
   const [coverError, setCoverError] = useState('')
+  const [removeError, setRemoveError] = useState('')
   const [themesOpen, setThemesOpen] = useState(false)
   const coverInputRef = useRef(null)
 
@@ -94,6 +95,16 @@ export default function DesktopCollection({ kind = 'playlist' }) {
       setCoverError(err.message || 'Could not update the cover')
     } finally {
       setCoverBusy(false)
+    }
+  }
+
+  const removeTrack = async (track) => {
+    setRemoveError('')
+    try {
+      const { data: payload } = await endpoints.removeTrack(id, track.id)
+      if (payload?.playlist) setData(payload.playlist)
+    } catch (err) {
+      setRemoveError(err.message || 'Could not remove the song')
     }
   }
 
@@ -207,6 +218,11 @@ export default function DesktopCollection({ kind = 'playlist' }) {
       ) : (
         <section className="sgd-section">
           <SectionHead title="Tracks" />
+          {removeError && (
+            <p role="alert" style={{ margin: '0 0 8px', fontSize: 12, color: '#ff6b6b' }}>
+              {removeError}
+            </p>
+          )}
           <div className="sgd-tracks">
             <TrackListHead showAlbum={kind === 'album'} />
             {tracks.map((track, i) => (
@@ -219,6 +235,7 @@ export default function DesktopCollection({ kind = 'playlist' }) {
                 liked={likedSongs.some((t) => t.id === track.id)}
                 onPlay={playQueue}
                 onLike={toggleLike}
+                onRemove={kind === 'playlist' ? removeTrack : undefined}
                 showAlbum={kind === 'album'}
               />
             ))}
