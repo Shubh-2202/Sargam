@@ -371,12 +371,19 @@ export default function MobileHome() {
                   className="sgm-browse__tile"
                   onClick={() => navigate(`/genre/${id}`)}
                 >
+                  <Artwork
+                    src={genreCover(id)}
+                    alt=""
+                    className="sgm-browse__bg"
+                    rounded="rounded-none"
+                    icon="music_note"
+                  />
                   <span className="sgm-browse__name">{category?.title || id}</span>
                   <Artwork
                     src={genreCover(id)}
                     alt=""
                     className="sgm-browse__art"
-                    rounded="rounded-none"
+                    rounded="rounded-lg"
                     icon="music_note"
                   />
                 </button>

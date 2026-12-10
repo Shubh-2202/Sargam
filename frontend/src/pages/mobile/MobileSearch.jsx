@@ -373,12 +373,19 @@ export default function MobileSearch() {
                   className="sgm-browse__tile"
                   onClick={() => navigate(`/search?q=${encodeURIComponent(c.query)}`)}
                 >
+                  <Artwork
+                    src={genreCover(c.id)}
+                    alt=""
+                    className="sgm-browse__bg"
+                    rounded="rounded-none"
+                    icon="music_note"
+                  />
                   <span className="sgm-browse__name">{c.title}</span>
                   <Artwork
                     src={genreCover(c.id)}
                     alt=""
                     className="sgm-browse__art"
-                    rounded="rounded-none"
+                    rounded="rounded-lg"
                     icon="music_note"
                   />
                 </button>

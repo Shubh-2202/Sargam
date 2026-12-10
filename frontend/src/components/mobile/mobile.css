@@ -1564,9 +1564,8 @@
   font: inherit;
 }
 
-/* Cover art fills the entire card; the overlay below keeps the label legible. */
-.sgm-browse__tile img,
-.sgm-browse__art {
+/* Genre cover fills the entire card as a backdrop. */
+.sgm-browse__bg {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -1576,10 +1575,25 @@
   border-radius: 0;
   object-fit: cover;
   display: block;
-  transform: none;
-  box-shadow: none;
-  background: transparent;
   z-index: 0;
+}
+
+/* The small tilted "pfp" card in the corner, restored on top of the backdrop. */
+.sgm-browse__art {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  width: 56px;
+  height: 56px;
+  margin: 0;
+  border-radius: 8px;
+  object-fit: cover;
+  display: block;
+  transform: rotate(8deg);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55);
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  background: var(--sgm-high);
+  z-index: 3;
 }
 
 .sgm-browse__tile::after {
@@ -1604,7 +1618,7 @@
   font-weight: 700;
   line-height: 18px;
   letter-spacing: 0.1px;
-  padding-right: 0;
+  padding-right: 58px;
   max-width: 100%;
   overflow-wrap: anywhere;
   text-shadow: 0 1px 10px rgba(0, 0, 0, 0.7);
