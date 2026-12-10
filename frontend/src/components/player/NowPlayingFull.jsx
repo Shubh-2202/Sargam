@@ -205,23 +205,23 @@ export default function NowPlayingFull() {
           {/* LEFT — player card */}
           <section className="sgn-card sgn-card--player" aria-label="Active player and lyrics">
             <div className="sgn-top">
-              <div className="sgn-art">
-                <Artwork
-                  src={current.artwork}
-                  mirrors={current.mirrors}
-                  alt={current.title}
-                  className="w-full h-full"
-                  rounded="rounded-none"
-                  icon="music_note"
-                />
+              <div className="sgn-meta">
+                <h1 className="sgn-meta__title" title={current.title}>{current.title}</h1>
+                <p className="sgn-meta__artist" title={current.artist}>
+                  {current.artist || 'Unknown artist'}
+                </p>
               </div>
 
-              <div className="sgn-top__body">
-                <div className="sgn-meta">
-                  <h1 className="sgn-meta__title" title={current.title}>{current.title}</h1>
-                  <p className="sgn-meta__artist" title={current.artist}>
-                    {current.artist || 'Unknown artist'}
-                  </p>
+              <div className="sgn-hero">
+                <div className="sgn-art">
+                  <Artwork
+                    src={current.artwork}
+                    mirrors={current.mirrors}
+                    alt={current.title}
+                    className="w-full h-full"
+                    rounded="rounded-none"
+                    icon="music_note"
+                  />
                 </div>
 
                 <LyricsCard
@@ -524,11 +524,6 @@ function LyricsCard({ track, currentTime, onSeek, liked, onLike }) {
   const active = activeLineIndex(synced, currentTime)
   const bodyRef = useRef(null)
   const activeRef = useRef(null)
-  const [expanded, setExpanded] = useState(false)
-
-  useEffect(() => {
-    setExpanded(false)
-  }, [track?.id])
 
   useEffect(() => {
     const body = bodyRef.current
@@ -584,20 +579,9 @@ function LyricsCard({ track, currentTime, onSeek, liked, onLike }) {
   }
 
   return (
-    <div className={`sgn-lyrics ${expanded ? 'is-expanded' : ''}`}>
+    <div className="sgn-lyrics">
       <div className="sgn-lyrics__head">
         <span className="sgn-lyrics__label" dir="auto">{label}</span>
-        <button
-          type="button"
-          className="sgn-lyrics__expand"
-          onClick={() => setExpanded((v) => !v)}
-          aria-label={expanded ? 'Collapse lyrics' : 'Expand lyrics'}
-          aria-expanded={expanded}
-        >
-          <span className="material-symbols-outlined" aria-hidden="true">
-            {expanded ? 'unfold_less' : 'unfold_more'}
-          </span>
-        </button>
       </div>
 
       <div className="sgn-lyrics__body" ref={bodyRef}>{content}</div>

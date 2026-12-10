@@ -39,20 +39,43 @@ export default function Settings() {
   const photoInputRef = useRef(null)
 
   const settings = user?.settings || {}
+  const settingsQueue = useRef(Promise.resolve())
 
-  const updateSetting = async (key, value) => {
-    const nextSettings = { ...settings, [key]: value }
-    setUser({ ...user, settings: nextSettings })
+  /**
+   * Persist one setting. Writes are serialised through a promise queue and the
+   * UI is updated optimistically with a merge, so flipping several switches
+   * quickly can never race, clobber each other, or bounce back to the previous
+   * value when an older response lands last.
+   */
+  const updateSetting = (key, value) => {
+    const current = useAuthStore.getState().user
+    if (!current) return
+    const previousValue = current.settings?.[key]
+
+    setUser({ ...current, settings: { ...(current.settings || {}), [key]: value } })
     setSaving(true)
-    try {
-      const { data } = await endpoints.updateSettings({ [key]: value })
-      setUser(data.user)
-      flash('Saved')
-    } catch {
-      setUser(user)
-    } finally {
-      setSaving(false)
-    }
+
+    settingsQueue.current = settingsQueue.current.then(async () => {
+      try {
+        const { data } = await endpoints.updateSettings({ [key]: value })
+        const latest = useAuthStore.getState().user
+        setUser({
+          ...latest,
+          ...data.user,
+          settings: { ...(data.user.settings || {}), ...(latest?.settings || {}) },
+        })
+        flash('Saved')
+      } catch {
+        // Roll back only this key; leave any newer in-flight changes intact.
+        const latest = useAuthStore.getState().user
+        setUser({
+          ...latest,
+          settings: { ...(latest?.settings || {}), [key]: previousValue },
+        })
+      } finally {
+        setSaving(false)
+      }
+    })
   }
 
   const flash = (msg) => {
