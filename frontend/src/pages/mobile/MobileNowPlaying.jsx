@@ -225,7 +225,7 @@ export default function MobileNowPlaying() {
             </span>
           </Link>
 
-          <MobileLyrics track={current} currentTime={currentTime} />
+          <MobileLyrics track={current} currentTime={currentTime} onSeek={seek} />
 
           <div className="sgm-np__utility">
             <button type="button" className="sgm-np__utility-btn" onClick={handleShare}>
@@ -320,20 +320,25 @@ export default function MobileNowPlaying() {
  * The lyrics card is always rendered inside a solid SARGAM-red surface — the
  * styling never changes when lyrics load, update or are unavailable.
  */
-function MobileLyrics({ track, currentTime }) {
+function MobileLyrics({ track, currentTime, onSeek }) {
   const { status, lyrics } = useLyrics(track)
   const synced = lyrics?.syncedLyrics || []
   const active = activeLineIndex(synced, currentTime)
   const bodyRef = useRef(null)
   const activeRef = useRef(null)
 
+  // Keep the line being sung centred. Rect-based maths (not offsetTop) so the
+  // card still follows when the page itself is scrolled.
   useEffect(() => {
     const body = bodyRef.current
     const line = activeRef.current
-    if (!body || !line) return
-    const target = line.offsetTop - body.clientHeight / 2 + line.clientHeight / 2
-    body.scrollTop = Math.max(0, target)
-  }, [active, synced.length])
+    if (!body || !line || active < 0) return
+    const bodyRect = body.getBoundingClientRect()
+    const lineRect = line.getBoundingClientRect()
+    const target =
+      body.scrollTop + (lineRect.top - bodyRect.top) - body.clientHeight / 2 + lineRect.height / 2
+    body.scrollTo({ top: Math.max(0, target), behavior: 'smooth' })
+  }, [active])
 
   let lines = []
   if (lyrics) {
@@ -364,12 +369,22 @@ function MobileLyrics({ track, currentTime }) {
         ) : (
           lines.map((line, i) => {
             const isActive = synced.length > 0 && i === active
+            if (synced.length > 0) {
+              return (
+                <button
+                  key={`${line.time}-${i}`}
+                  type="button"
+                  ref={isActive ? activeRef : null}
+                  className={`sgm-lyrics__line sgm-lyrics__line--seek ${isActive ? 'is-active' : ''}`}
+                  onClick={() => onSeek?.(line.time)}
+                  title={`Seek to ${secondsToTime(Math.floor(line.time))}`}
+                >
+                  {line.text || '\u00A0'}
+                </button>
+              )
+            }
             return (
-              <p
-                key={i}
-                ref={isActive ? activeRef : null}
-                className={`sgm-lyrics__line ${isActive ? 'is-active' : ''}`}
-              >
+              <p key={i} className="sgm-lyrics__line">
                 {line.text || '\u00A0'}
               </p>
             )

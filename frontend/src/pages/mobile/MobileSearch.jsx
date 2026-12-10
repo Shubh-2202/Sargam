@@ -381,13 +381,6 @@ export default function MobileSearch() {
                     icon="music_note"
                   />
                   <span className="sgm-browse__name">{c.title}</span>
-                  <Artwork
-                    src={genreCover(c.id)}
-                    alt=""
-                    className="sgm-browse__art"
-                    rounded="rounded-lg"
-                    icon="music_note"
-                  />
                 </button>
               ))}
             </div>

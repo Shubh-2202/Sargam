@@ -955,6 +955,28 @@
   font-weight: 700;
 }
 
+/* Synced lines are buttons so tapping one seeks to that moment. */
+.sgm-lyrics__line--seek {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sgm-lyrics__line--seek:active {
+  color: #fff;
+}
+
+.sgm-lyrics__line--seek:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.9);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
 .sgm-lyrics__hint {
   margin: 0;
   font-family: var(--sgm-body);
@@ -1578,24 +1600,6 @@
   z-index: 0;
 }
 
-/* The small tilted "pfp" card in the corner, restored on top of the backdrop. */
-.sgm-browse__art {
-  position: absolute;
-  right: 10px;
-  bottom: 10px;
-  width: 56px;
-  height: 56px;
-  margin: 0;
-  border-radius: 8px;
-  object-fit: cover;
-  display: block;
-  transform: rotate(8deg);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55);
-  border: 2px solid rgba(255, 255, 255, 0.85);
-  background: var(--sgm-high);
-  z-index: 3;
-}
-
 .sgm-browse__tile::after {
   content: '';
   position: absolute;
@@ -1618,7 +1622,7 @@
   font-weight: 700;
   line-height: 18px;
   letter-spacing: 0.1px;
-  padding-right: 58px;
+  padding-right: 0;
   max-width: 100%;
   overflow-wrap: anywhere;
   text-shadow: 0 1px 10px rgba(0, 0, 0, 0.7);

@@ -379,13 +379,6 @@ export default function MobileHome() {
                     icon="music_note"
                   />
                   <span className="sgm-browse__name">{category?.title || id}</span>
-                  <Artwork
-                    src={genreCover(id)}
-                    alt=""
-                    className="sgm-browse__art"
-                    rounded="rounded-lg"
-                    icon="music_note"
-                  />
                 </button>
               )
             })}

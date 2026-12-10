@@ -4,7 +4,6 @@ import { endpoints } from '../../lib/api'
 import { readImageFile } from '../../lib/image'
 import { useAuthStore } from '../../store/authStore'
 import { useLibraryStore } from '../../store/libraryStore'
-import { useAudioStore } from '../../store/audioStore'
 import Spinner from '../../components/ui/Spinner'
 import EqualizerControls from '../../components/audio/Equalizer'
 import { MobilePage, SectionHead } from '../../components/mobile/MobileUI'
@@ -21,9 +20,6 @@ export default function MobileProfile() {
   const likedSongs = useLibraryStore((s) => s.likedSongs)
   const followedArtists = useLibraryStore((s) => s.followedArtists)
   const loadLibrary = useLibraryStore((s) => s.load)
-
-  const eqEnabled = useAudioStore((s) => s.enabled)
-  const setEqEnabled = useAudioStore((s) => s.setEnabled)
 
   const [playlists, setPlaylists] = useState([])
   const [saving, setSaving] = useState(false)
@@ -254,24 +250,6 @@ export default function MobileProfile() {
               aria-label="Autoplay"
               disabled={saving}
               onClick={() => updateSetting('autoplay', !settings.autoplay)}
-            />
-          </div>
-
-          <div className="sgm-settings-row sgm-settings-row--static">
-            <span className="sgm-settings-row__left">
-              <span className="material-symbols-outlined">equalizer</span>
-              <span>
-                <span className="sgm-settings-row__label">Equalizer</span>
-                <span className="sgm-settings-row__hint">{eqEnabled ? 'Active' : 'Off'}</span>
-              </span>
-            </span>
-            <button
-              type="button"
-              className="sgm-switch"
-              role="switch"
-              aria-checked={eqEnabled}
-              aria-label="Equalizer"
-              onClick={() => setEqEnabled(!eqEnabled)}
             />
           </div>
         </div>
