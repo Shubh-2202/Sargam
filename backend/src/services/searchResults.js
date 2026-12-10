@@ -133,23 +133,10 @@ export function diversifySearchTracks(tracks, limit = 20, maxPerSong = 2, query 
   const q = normalize(query)
   const qTokens = q.split(' ').filter(Boolean)
   const artistSearch = q && tracks.some((t) => normalize(t.artist).includes(q))
-  // A single-word query that mostly appears in titles (not channels) is almost
-  // certainly a song name ("kesariya"), so every version of it should collapse
-  // to one clean cut. Single-word artist queries mostly hit the channel name.
-  const inTitle =
-    qTokens.length > 0
-      ? tracks.filter((t) =>
-          qTokens.every((token) => normalize(t.title).includes(token))
-        ).length
-      : 0
-  const singleSongQuery =
-    qTokens.length === 1 &&
-    tracks.length > 0 &&
-    inTitle >= Math.ceil(tracks.length * 0.5) &&
-    !artistSearch
-  // Multi-word song searches (e.g. "arz kiya hai") cap every re-upload too.
-  const queryFamily =
-    !artistSearch && (qTokens.length >= 2 || singleSongQuery)
+  // Multi-word song searches (e.g. "arz kiya hai") should cap every re-upload
+  // of that phrase. One-word titles like "addiction" are too generic for this:
+  // different songs share the word, so they are clustered by artist/duration.
+  const queryFamily = qTokens.length >= 2 && !artistSearch
 
   tracks.forEach((track, index) => {
     const titleNorm = normalize(track.title)
@@ -229,19 +216,6 @@ function isHighQuality(track, query) {
   return true
 }
 
-/** A single-word query that behaves like a song name (not an artist). */
-function isSongQuery(tracks, query) {
-  const qTokens = normalize(query).split(' ').filter(Boolean)
-  if (qTokens.length !== 1 || tracks.length === 0) return false
-  const q = normalize(query)
-  // If the query names a channel present in the results, it's an artist search.
-  if (tracks.some((track) => normalize(track.artist).includes(q))) return false
-  const inTitle = tracks.filter((track) =>
-    normalize(track.title).includes(qTokens[0])
-  ).length
-  return inTitle >= Math.ceil(tracks.length * 0.5)
-}
-
 /**
  * Search refinement used by the API.
  *
@@ -259,25 +233,18 @@ export function refineSearchTracks(
   if (!Array.isArray(tracks) || tracks.length === 0) return []
 
   let pool = tracks
-  let songQuery = false
   if (quality !== 'all') {
     // Structural cleanup: junk, long mixes, derivative versions.
     const clean = tracks.filter((track) => isHighQuality(track, query))
-    // Song searches also drop results unrelated to the title. Artist/genre
-    // queries keep everything clean — their label uploads often omit the name
-    // from the title, so relevance matching would wrongly starve them.
-    songQuery = isSongQuery(clean, query)
-    if (songQuery) {
-      const relevant = clean.filter((track) => relevanceMatches(track, query))
-      pool = relevant.length > 0 ? relevant : clean
-    } else {
-      pool = clean
-    }
+    // Relevance gate removes unrelated hits, but only when it leaves a healthy
+    // number of results — an artist query whose label uploads omit the name
+    // from the title must still show that artist's songs.
+    const relevant = clean.filter((track) => relevanceMatches(track, query))
+    pool = relevant.length >= Math.min(3, clean.length) ? relevant : clean
     if (pool.length === 0) pool = tracks
   }
 
-  // A specific song collapses to one clean cut; anything broader (artist,
-  // genre, mood) keeps an alternate per song so the list stays useful.
-  const perSong = quality === 'all' ? maxPerSong : songQuery ? 1 : 2
+  // Keep up to two versions per song so lists stay useful; junk is already gone.
+  const perSong = quality === 'all' ? maxPerSong : 2
   return diversifySearchTracks(pool, limit, perSong, query)
 }
