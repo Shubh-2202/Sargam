@@ -6,6 +6,7 @@ import { useAuthStore } from '../../store/authStore'
 import { useLibraryStore } from '../../store/libraryStore'
 import { useAudioStore } from '../../store/audioStore'
 import Spinner from '../../components/ui/Spinner'
+import EqualizerControls from '../../components/audio/Equalizer'
 import { MobilePage, SectionHead } from '../../components/mobile/MobileUI'
 
 /**
@@ -273,6 +274,13 @@ export default function MobileProfile() {
               onClick={() => setEqEnabled(!eqEnabled)}
             />
           </div>
+        </div>
+      </section>
+
+      <section className="sgm-section">
+        <SectionHead title="Equalizer" />
+        <div className="sgm-settings-group" style={{ padding: 14 }}>
+          <EqualizerControls compact />
         </div>
       </section>
 

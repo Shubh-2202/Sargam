@@ -17,6 +17,25 @@ export const DISCOVERY_CATEGORIES = [
 ]
 
 /**
+ * Hand-drawn cover art for every discovery collection. These guarantee each
+ * genre tile has a distinctive, mood-matched cover even before (or without)
+ * any provider artwork, so Home and Search never show an empty tile.
+ */
+export const GENRE_COVERS = {
+  raatnama: '/images/genres/raatnama.svg',
+  sukoon: '/images/genres/sukoon.svg',
+  aks: '/images/genres/aks.svg',
+  safarnama: '/images/genres/safarnama.svg',
+  'ishq-theory': '/images/genres/ishq-theory.svg',
+  mehfil: '/images/genres/mehfil.svg',
+}
+
+/** Cover URL for a collection id, or undefined when it has no curated art. */
+export function genreCover(id) {
+  return GENRE_COVERS[id]
+}
+
+/**
  * Fetch each category's tracks with bounded concurrency so a single Home visit
  * never fires fifteen provider searches at once. Results are collected as they
  * arrive, so rows appear progressively instead of waiting for the slowest one.

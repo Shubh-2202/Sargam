@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Mehfil cover">
+  <defs>
+    <radialGradient id="mh-bg" cx=".5" cy=".35" r=".85">
+      <stop offset="0" stop-color="#8a3a12"/>
+      <stop offset=".5" stop-color="#5a2109"/>
+      <stop offset="1" stop-color="#241004"/>
+    </radialGradient>
+    <radialGradient id="mh-flame" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#fff2b0"/>
+      <stop offset=".55" stop-color="#ffb24a"/>
+      <stop offset="1" stop-color="#ff7a1a"/>
+    </radialGradient>
+    <radialGradient id="mh-glow" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#ffb24a" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#ffb24a" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#mh-bg)"/>
+  <g fill="none" stroke="#f6c873" stroke-linecap="round">
+    <path d="M118 430 V250 A138 138 0 0 1 394 250 V430" stroke-width="5" opacity=".9"/>
+    <path d="M136 430 V252 A120 120 0 0 1 376 252 V430" stroke-width="2.4" opacity=".5"/>
+    <path d="M118 250 A138 138 0 0 1 394 250" stroke-width="5" opacity=".35"/>
+  </g>
+  <g fill="#f6c873" opacity=".75">
+    <circle cx="152" cy="214" r="3"/>
+    <circle cx="196" cy="170" r="2.4"/>
+    <circle cx="256" cy="152" r="3.2"/>
+    <circle cx="316" cy="170" r="2.4"/>
+    <circle cx="360" cy="214" r="3"/>
+  </g>
+  <g stroke="#f6c873" stroke-width="2" opacity=".5" fill="none">
+    <path d="M152 214 C176 220 196 220 216 214"/>
+    <path d="M360 214 C336 220 316 220 296 214"/>
+  </g>
+  <circle cx="256" cy="352" r="120" fill="url(#mh-glow)"/>
+  <g>
+    <ellipse cx="256" cy="392" rx="66" ry="16" fill="#3a1507"/>
+    <path d="M198 372 C214 392 298 392 314 372 L300 368 C288 380 224 380 212 368 Z" fill="#f0b45a"/>
+    <path d="M256 300 C240 322 238 344 256 360 C274 344 272 322 256 300 Z" fill="url(#mh-flame)"/>
+    <path d="M256 320 C249 332 249 344 256 352 C263 344 263 332 256 320 Z" fill="#fff6d0" opacity=".8"/>
+  </g>
+  <g fill="none" stroke="#f6c873" stroke-width="2" opacity=".45">
+    <path d="M84 120 C96 132 108 132 120 120"/>
+    <path d="M392 120 C404 132 416 132 428 120"/>
+    <path d="M84 160 C96 172 108 172 120 160"/>
+    <path d="M392 160 C404 172 416 172 428 160"/>
+  </g>
+</svg>

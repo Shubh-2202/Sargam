@@ -6,7 +6,7 @@ import { LIKED_COVER_URL } from '../../lib/artwork'
 import { useOnRepeatFeed } from '../../lib/onRepeatFeed'
 import { useForYouFeed } from '../../lib/forYouFeed'
 import { useRotationTick } from '../../lib/useRotationTick'
-import { DISCOVERY_CATEGORIES, fetchCategoryRows } from '../../lib/categories'
+import { DISCOVERY_CATEGORIES, fetchCategoryRows, genreCover } from '../../lib/categories'
 import { useAuthStore } from '../../store/authStore'
 import { useLibraryStore } from '../../store/libraryStore'
 import { usePlayerStore } from '../../store/playerStore'
@@ -63,7 +63,7 @@ export default function MobileHome() {
     fetchCategoryRows(
       (category) => endpoints.curated(category.id),
       (category, tracks) => {
-        if (!alive || !tracks.length) return
+        if (!alive) return
         setRows((prev) => ({ ...prev, [category.id]: tracks }))
       },
       { limit: 6 }
@@ -288,7 +288,9 @@ export default function MobileHome() {
       {/* Discovery rows (filtered by the chips) */}
       {visibleRows.map((id) => {
         const category = CATEGORY_BY_ID[id]
-        const list = rows[id] || []
+        const list = rows[id]
+        // A resolved-but-empty row is hidden instead of showing a dead skeleton.
+        if (list && list.length === 0) return null
         return (
           <section key={id} className="sgm-section">
             <SectionHead
@@ -303,7 +305,7 @@ export default function MobileHome() {
                 </button>
               }
             />
-            {list.length === 0 ? (
+            {list === undefined ? (
               <RowSkeleton count={1} />
             ) : (
               <div className="sgm-carousel">
@@ -362,7 +364,6 @@ export default function MobileHome() {
           <div className="sgm-browse">
             {HOME_ROWS.slice(0, 6).map((id) => {
               const category = CATEGORY_BY_ID[id]
-              const first = rows[id]?.[0]
               return (
                 <button
                   key={id}
@@ -371,16 +372,13 @@ export default function MobileHome() {
                   onClick={() => navigate(`/genre/${id}`)}
                 >
                   <span className="sgm-browse__name">{category?.title || id}</span>
-                  {first ? (
-                    <Artwork
-                      src={first.artwork}
-                      mirrors={first.mirrors}
-                      alt=""
-                      className="sgm-browse__art"
-                      rounded="rounded-none"
-                      icon="music_note"
-                    />
-                  ) : null}
+                  <Artwork
+                    src={genreCover(id)}
+                    alt=""
+                    className="sgm-browse__art"
+                    rounded="rounded-none"
+                    icon="music_note"
+                  />
                 </button>
               )
             })}

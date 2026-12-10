@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { endpoints } from '../../lib/api'
-import { DISCOVERY_CATEGORIES } from '../../lib/categories'
+import { DISCOVERY_CATEGORIES, genreCover } from '../../lib/categories'
 import { secondsToTime } from '../../lib/format'
 import { useLibraryStore } from '../../store/libraryStore'
 import { usePlayerStore } from '../../store/playerStore'
+import Artwork from '../../components/ui/Artwork'
 import { MobilePage, TrackRowMobile, RowSkeleton, EmptyCard } from '../../components/mobile/MobileUI'
 
 const EXTRA = {
@@ -21,6 +22,7 @@ export default function MobileGenre() {
   const { id } = useParams()
   const navigate = useNavigate()
   const meta = metaFor(id)
+  const cover = genreCover(id)
   const [tracks, setTracks] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -76,6 +78,11 @@ export default function MobileGenre() {
       </header>
 
       <section className="sgm-detail__hero" style={{ paddingTop: 8 }}>
+        {cover && (
+          <div className="sgm-detail__art" style={{ width: 'clamp(132px, 40vw, 168px)' }}>
+            <Artwork src={cover} alt={meta.title} className="w-full h-full" rounded="rounded-none" />
+          </div>
+        )}
         <p className="sgm-detail__eyebrow">Collection</p>
         <h1 className="sgm-detail__title">{meta.title}</h1>
         <p className="sgm-detail__meta">{tracks.length} songs · rotated hourly</p>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { endpoints } from '../../lib/api'
-import { DISCOVERY_CATEGORIES } from '../../lib/categories'
+import { DISCOVERY_CATEGORIES, genreCover } from '../../lib/categories'
 import { secondsToTime } from '../../lib/format'
 import { useUiStore } from '../../store/uiStore'
 import { useLibraryStore } from '../../store/libraryStore'
@@ -200,7 +200,9 @@ export default function MobileSearch() {
         </form>
       </header>
 
-      {loading && <RowSkeleton count={4} />}
+      {loading && tracks.length === 0 && mergedArtists.length === 0 && releases.length === 0 && (
+        <RowSkeleton count={4} />
+      )}
 
       {!loading && searched && !hasAnyResult && (
         <div className="sgm-empty">
@@ -215,7 +217,7 @@ export default function MobileSearch() {
         </div>
       )}
 
-      {!loading && tracks.length > 0 && (
+      {tracks.length > 0 && (
         <section className="sgm-section">
           <SectionHead title="Songs" />
           <div className="sgm-list">
@@ -266,7 +268,7 @@ export default function MobileSearch() {
         </section>
       )}
 
-      {!loading && mergedArtists.length > 0 && (
+      {mergedArtists.length > 0 && (
         <section className="sgm-section">
           <SectionHead title="Artists" />
           <div className="sgm-list">
@@ -286,7 +288,7 @@ export default function MobileSearch() {
         </section>
       )}
 
-      {!loading && (libraryPlaylists.length > 0 || releases.length > 0 || libraryAlbums.length > 0) && (
+      {(libraryPlaylists.length > 0 || releases.length > 0 || libraryAlbums.length > 0) && (
         <section className="sgm-section">
           <SectionHead title="Playlists & albums" />
           <div className="sgm-list">
@@ -364,7 +366,7 @@ export default function MobileSearch() {
           <section className="sgm-section">
             <SectionHead title="Browse categories" />
             <div className="sgm-browse">
-              {DISCOVERY_CATEGORIES.map((c, i) => (
+              {DISCOVERY_CATEGORIES.map((c) => (
                 <button
                   key={c.id}
                   type="button"
@@ -372,11 +374,13 @@ export default function MobileSearch() {
                   onClick={() => navigate(`/search?q=${encodeURIComponent(c.query)}`)}
                 >
                   <span className="sgm-browse__name">{c.title}</span>
-                  <span className="sgm-browse__art" aria-hidden="true">
-                    <span className="material-symbols-outlined" style={{ fontSize: 24 }}>
-                      {['music_note', 'graphic_eq', 'headphones', 'album', 'library_music', 'equalizer'][i % 6]}
-                    </span>
-                  </span>
+                  <Artwork
+                    src={genreCover(c.id)}
+                    alt=""
+                    className="sgm-browse__art"
+                    rounded="rounded-none"
+                    icon="music_note"
+                  />
                 </button>
               ))}
             </div>

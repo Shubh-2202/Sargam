@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Ishq Theory cover">
+  <defs>
+    <linearGradient id="iq-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2a0510"/>
+      <stop offset=".55" stop-color="#7a0a24"/>
+      <stop offset="1" stop-color="#3a0614"/>
+    </linearGradient>
+    <radialGradient id="iq-glow" cx=".5" cy=".45" r=".6">
+      <stop offset="0" stop-color="#ff6a86" stop-opacity=".7"/>
+      <stop offset="1" stop-color="#ff6a86" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#iq-bg)"/>
+  <circle cx="256" cy="236" r="180" fill="url(#iq-glow)"/>
+  <g transform="translate(0 6)">
+    <path d="M256 388 C158 322 106 268 108 208 C110 156 162 128 202 154 C224 168 244 192 256 216 C268 192 288 168 310 154 C350 128 402 156 404 208 C406 268 354 322 256 388 Z" fill="#ff5a76" opacity=".22"/>
+    <path d="M256 388 C158 322 106 268 108 208 C110 156 162 128 202 154 C224 168 244 192 256 216 C268 192 288 168 310 154 C350 128 402 156 404 208 C406 268 354 322 256 388 Z" fill="none" stroke="#ffffff" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M256 356 C176 302 132 258 134 210 C136 170 176 150 206 170 C226 182 244 204 256 226 C268 204 286 182 306 170 C336 150 376 170 378 210 C380 258 336 302 256 356 Z" fill="none" stroke="#ffd0d9" stroke-width="3" opacity=".55"/>
+  </g>
+  <g fill="none" stroke="#ffd0d9" stroke-width="2" opacity=".4">
+    <ellipse cx="256" cy="236" rx="210" ry="92" transform="rotate(-18 256 236)"/>
+    <ellipse cx="256" cy="236" rx="210" ry="92" transform="rotate(18 256 236)"/>
+  </g>
+  <g fill="#ffe6ea" opacity=".85">
+    <circle cx="96" cy="96" r="2.6"/>
+    <circle cx="420" cy="120" r="2"/>
+    <circle cx="86" cy="330" r="2.2"/>
+    <circle cx="430" cy="360" r="2.6"/>
+    <circle cx="180" cy="430" r="1.8"/>
+    <circle cx="350" cy="70" r="1.6"/>
+  </g>
+</svg>

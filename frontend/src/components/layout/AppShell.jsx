@@ -73,13 +73,16 @@ export default function AppShell() {
         <MobileNav />
 
         {queueOpen && (
-          <div style={{ position: 'fixed', inset: 0, zIndex: 65, background: '#090909', overflowY: 'auto' }}>
+          <div
+            className="sgm-overlay sgm-overlay--queue"
+            style={{ position: 'fixed', inset: 0, zIndex: 65, background: '#090909', overflowY: 'auto' }}
+          >
             <MobileQueue />
           </div>
         )}
 
         {nowPlayingOpen && (
-          <div style={{ position: 'fixed', inset: 0, zIndex: 60 }}>
+          <div className="sgm-overlay sgm-overlay--np" style={{ position: 'fixed', inset: 0, zIndex: 60 }}>
             <MobileNowPlaying />
           </div>
         )}

@@ -217,7 +217,7 @@ export default function MobileNowPlaying() {
             </button>
           </div>
 
-          <Link to={artistHref(current)} className="sgm-np__artistcard">
+          <Link to={artistHref(current)} className="sgm-np__artistcard" onClick={closeNowPlaying}>
             <span className="sgm-np__artistcard-label">Artist</span>
             <span className="sgm-np__artistcard-name">{current.artist || 'Unknown artist'}</span>
             <span className="material-symbols-outlined sgm-np__artistcard-arrow" aria-hidden="true">

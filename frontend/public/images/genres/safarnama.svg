@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Safarnama cover">
+  <defs>
+    <linearGradient id="sf-sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0a1630"/>
+      <stop offset=".55" stop-color="#102a4a"/>
+      <stop offset="1" stop-color="#05070f"/>
+    </linearGradient>
+    <radialGradient id="sf-dusk" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#ff7a4d" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#ff7a4d" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="sf-beam" cx=".5" cy="0" r=".9">
+      <stop offset="0" stop-color="#fff2c2" stop-opacity=".8"/>
+      <stop offset="1" stop-color="#fff2c2" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#sf-sky)"/>
+  <circle cx="256" cy="300" r="180" fill="url(#sf-dusk)"/>
+  <g fill="#ffffff" opacity=".7">
+    <circle cx="80" cy="70" r="2"/>
+    <circle cx="180" cy="46" r="1.6"/>
+    <circle cx="330" cy="60" r="2.2"/>
+    <circle cx="430" cy="98" r="1.7"/>
+    <circle cx="120" cy="150" r="1.6"/>
+    <circle cx="396" cy="170" r="1.8"/>
+  </g>
+  <path d="M0 300 L512 300 L512 512 L0 512 Z" fill="#070a12"/>
+  <path d="M148 512 L226 300 L286 300 L364 512 Z" fill="#141925"/>
+  <path d="M164 512 L232 306 L246 306 L214 512 Z" fill="#1b2230"/>
+  <path d="M300 306 L316 306 L364 512 L322 512 Z" fill="#1b2230"/>
+  <g stroke="#ffd15c" stroke-width="6" stroke-linecap="round" opacity=".95">
+    <path d="M256 318 L256 344"/>
+    <path d="M256 366 L256 398"/>
+    <path d="M256 424 L256 470"/>
+  </g>
+  <ellipse cx="256" cy="300" rx="96" ry="26" fill="url(#sf-beam)" opacity=".5"/>
+  <g fill="#ff4d4d">
+    <rect x="196" y="486" width="16" height="9" rx="3"/>
+    <rect x="300" y="486" width="16" height="9" rx="3"/>
+  </g>
+</svg>

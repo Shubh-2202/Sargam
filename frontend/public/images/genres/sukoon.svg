@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Sukoon cover">
+  <defs>
+    <linearGradient id="sk-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0d3b3a"/>
+      <stop offset=".55" stop-color="#156b63"/>
+      <stop offset="1" stop-color="#08201f"/>
+    </linearGradient>
+    <radialGradient id="sk-orb" cx=".38" cy=".32" r=".7">
+      <stop offset="0" stop-color="#eafff8"/>
+      <stop offset=".6" stop-color="#8ff0d4"/>
+      <stop offset="1" stop-color="#3fbfa6"/>
+    </radialGradient>
+    <radialGradient id="sk-halo" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#8ff0d4" stop-opacity=".5"/>
+      <stop offset="1" stop-color="#8ff0d4" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#sk-bg)"/>
+  <circle cx="256" cy="188" r="150" fill="url(#sk-halo)"/>
+  <circle cx="256" cy="188" r="64" fill="url(#sk-orb)"/>
+  <g fill="none" stroke="#d9fff2" stroke-linecap="round" opacity=".55">
+    <ellipse cx="256" cy="360" rx="66" ry="18" stroke-width="3"/>
+    <ellipse cx="256" cy="360" rx="120" ry="34" stroke-width="2.6" opacity=".75"/>
+    <ellipse cx="256" cy="360" rx="176" ry="52" stroke-width="2.2" opacity=".5"/>
+    <ellipse cx="256" cy="360" rx="234" ry="72" stroke-width="1.8" opacity=".32"/>
+  </g>
+  <g fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity=".9">
+    <path d="M120 250 C150 236 170 250 178 274 C160 284 134 280 120 250 Z" fill="#0f4f49" fill-opacity=".6"/>
+    <path d="M178 274 C186 296 176 314 152 320" opacity=".7"/>
+  </g>
+  <g fill="#eafff8" opacity=".8">
+    <circle cx="96" cy="120" r="2.6"/>
+    <circle cx="404" cy="96" r="2"/>
+    <circle cx="430" cy="196" r="2.6"/>
+    <circle cx="76" cy="200" r="1.8"/>
+    <circle cx="150" cy="398" r="2.2"/>
+    <circle cx="392" cy="404" r="2.4"/>
+  </g>
+</svg>

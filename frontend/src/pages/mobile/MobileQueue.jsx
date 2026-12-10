@@ -53,7 +53,10 @@ export default function MobileQueue() {
             <button
               type="button"
               className="sgm-queue__now"
-              onClick={openNowPlaying}
+              onClick={() => {
+                closeQueue()
+                openNowPlaying()
+              }}
               aria-label="Open now playing"
             >
               <span className="sgm-row__art">
@@ -89,10 +92,11 @@ export default function MobileQueue() {
                       className="sgm-row"
                       role="button"
                       tabIndex={0}
-                      onClick={() => { playQueue(queue, position); openNowPlaying() }}
+                      onClick={() => { closeQueue(); playQueue(queue, position); openNowPlaying() }}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' || e.key === ' ') {
                           e.preventDefault()
+                          closeQueue()
                           playQueue(queue, position)
                           openNowPlaying()
                         }
