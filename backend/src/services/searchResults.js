@@ -3,21 +3,36 @@ import { cleanArtist, cleanTitle } from './itunesArtwork.js'
 const VARIANT =
   /\b(cover|rendition|instrumental|karaoke|tribute|mashup|remix|slowed|reverb|lofi|lo-fi|8d|8k|4k|hd|bass boosted|nightcore|lyrics?|lyrical)\b/i
 
-/** Structural junk that is never a single, clean song. */
+/** Structural junk / non-studio content that is never a clean single song. */
 const HARD_JUNK =
-  /\b(?:full\s+album|jukebox|non[\s-]?stop|mega\s*mix|dj\s+(?:mix|set)|compilation|medley|1\s*hour|one\s*hour|ringtone|reaction|tutorial|backing\s+track)\b/i
+  /\b(?:full\s+album|jukebox|non[\s-]?stop|mega\s*mix|dj\s+(?:mix|set)|compilation|medley|1\s*hour|one\s*hour|ringtone|reaction|tutorial|backing\s+track|indian\s+idol|american\s+idol|the\s+voice|x[\s-]?factor|sa\s*re\s*ga\s*ma|superstar\s+singer|live\s+(?:performance|show|concert)|stage\s+show|behind\s+the\s+scenes|making\s+of|interview|teaser|trailer)\b/i
 
 /** Unambiguous low-quality edits, always dropped unless explicitly requested. */
 const STRONG_VERSION =
-  /\b(?:8d(?:\s+audio)?|nightcore|bass\s*boosted|sped\s*up|speed\s*up|slowed(?:\s*\+\s*reverb)?|reverb)\b/i
+  /\b(?:8d(?:\s+audio)?|nightcore|bass\s*boosted|sped\s*up|speed\s*up|slowed(?:\s*\+\s*reverb)?|reverb|8k|4k)\b/i
 
 /** "(Cover)", "[Remix]", "- Live" — a tagged derivative version. */
 const VERSION_TAG =
-  /(?:[\(\[]\s*[^)\]]*\b(?:cover|remix|rendition|tribute|remaster(?:ed)?|instrumental|karaoke|acoustic|live|slowed|reverb|nightcore|sped\s*up|8d)\b[^)\]]*[\)\]])|(?:[-–—]\s*(?:cover|remix|rendition|tribute|instrumental|karaoke|acoustic|live|slowed|reverb|nightcore|sped\s*up|8d)\b)/i
+  /(?:[\(\[]\s*[^)\]]*\b(?:cover|remix|rendition|tribute|remaster(?:ed)?|instrumental|karaoke|acoustic|live|slowed|reverb|nightcore|sped\s*up|8d|dance\s*mix|flip)\b[^)\]]*[\)\]])|(?:[-–—]\s*(?:cover|remix|rendition|tribute|instrumental|karaoke|acoustic|live|slowed|reverb|nightcore|sped\s*up|8d|dance\s*mix|flip)\b)/i
 
 /** The query itself is asking for a derivative version. */
 const VERSION_REQUEST =
-  /\b(?:cover|remix|rendition|tribute|lofi|lo-fi|slowed|reverb|instrumental|karaoke|live|acoustic|8d|nightcore|remaster(?:ed)?|sped\s*up)\b/i
+  /\b(?:cover|remix|rendition|tribute|lofi|lo-fi|slowed|reverb|instrumental|karaoke|live|acoustic|8d|nightcore|remaster(?:ed)?|sped\s*up|dance\s*mix|flip)\b/i
+
+/**
+ * Words that describe the *kind* of search rather than the song/artist. They
+ * are ignored by the relevance gate so broad queries ("bollywood new song")
+ * are never over-filtered.
+ */
+const QUERY_STOPWORDS = new Set([
+  'song', 'songs', 'track', 'tracks', 'video', 'videos', 'audio', 'official',
+  'lyrics', 'lyric', 'lyrical', 'full', 'new', 'latest', 'best', 'top', 'hit',
+  'hits', 'music', 'remix', 'remastered', 'version', 'mix', 'playlist',
+  'album', 'artist', 'hindi', 'bollywood', 'punjabi', 'tamil', 'telugu',
+  'english', 'indian', 'india', 'pakistani', 'lofi', 'romantic', 'sad', 'love',
+  'party', 'chill', 'workout', 'trending', 'viral', 'old', 'classic', 'classics',
+  'live', 'acoustic', 'cover', 'dance', 'slowed', 'reverb', '2023', '2024', '2025',
+])
 
 function normalize(text) {
   return String(text || '')
@@ -118,10 +133,23 @@ export function diversifySearchTracks(tracks, limit = 20, maxPerSong = 2, query 
   const q = normalize(query)
   const qTokens = q.split(' ').filter(Boolean)
   const artistSearch = q && tracks.some((t) => normalize(t.artist).includes(q))
-  // Multi-word song searches (e.g. "arz kiya hai") should cap every re-upload
-  // of that phrase. One-word titles like "addiction" are too generic for this:
-  // different songs share the word, so they are clustered by artist/duration.
-  const queryFamily = qTokens.length >= 2 && !artistSearch
+  // A single-word query that mostly appears in titles (not channels) is almost
+  // certainly a song name ("kesariya"), so every version of it should collapse
+  // to one clean cut. Single-word artist queries mostly hit the channel name.
+  const inTitle =
+    qTokens.length > 0
+      ? tracks.filter((t) =>
+          qTokens.every((token) => normalize(t.title).includes(token))
+        ).length
+      : 0
+  const singleSongQuery =
+    qTokens.length === 1 &&
+    tracks.length > 0 &&
+    inTitle >= Math.ceil(tracks.length * 0.5) &&
+    !artistSearch
+  // Multi-word song searches (e.g. "arz kiya hai") cap every re-upload too.
+  const queryFamily =
+    !artistSearch && (qTokens.length >= 2 || singleSongQuery)
 
   tracks.forEach((track, index) => {
     const titleNorm = normalize(track.title)
@@ -171,7 +199,18 @@ export function diversifySearchTracks(tracks, limit = 20, maxPerSong = 2, query 
   return out
 }
 
-/** Whether a track belongs in a clean, mainstream-quality search. */
+/** At least half of the meaningful query words must appear in title/channel. */
+function relevanceMatches(track, query) {
+  const tokens = normalize(query)
+    .split(' ')
+    .filter((token) => token.length >= 3 && !QUERY_STOPWORDS.has(token))
+  if (tokens.length === 0) return true
+  const hay = normalize(`${track.title} ${track.artist}`)
+  const hits = tokens.filter((token) => hay.includes(token)).length
+  return hits >= Math.ceil(tokens.length / 2)
+}
+
+/** Whether a track passes the structural "clean song" checks. */
 function isHighQuality(track, query) {
   const title = String(track.title || '')
   const author = String(track.artist || '')
@@ -188,6 +227,19 @@ function isHighQuality(track, query) {
   }
 
   return true
+}
+
+/** A single-word query that behaves like a song name (not an artist). */
+function isSongQuery(tracks, query) {
+  const qTokens = normalize(query).split(' ').filter(Boolean)
+  if (qTokens.length !== 1 || tracks.length === 0) return false
+  const q = normalize(query)
+  // If the query names a channel present in the results, it's an artist search.
+  if (tracks.some((track) => normalize(track.artist).includes(q))) return false
+  const inTitle = tracks.filter((track) =>
+    normalize(track.title).includes(qTokens[0])
+  ).length
+  return inTitle >= Math.ceil(tracks.length * 0.5)
 }
 
 /**
@@ -207,13 +259,25 @@ export function refineSearchTracks(
   if (!Array.isArray(tracks) || tracks.length === 0) return []
 
   let pool = tracks
+  let songQuery = false
   if (quality !== 'all') {
-    const filtered = tracks.filter((track) => isHighQuality(track, query))
-    // Never let the filter empty the page: fall back to the provider ordering.
-    if (filtered.length > 0) pool = filtered
+    // Structural cleanup: junk, long mixes, derivative versions.
+    const clean = tracks.filter((track) => isHighQuality(track, query))
+    // Song searches also drop results unrelated to the title. Artist/genre
+    // queries keep everything clean — their label uploads often omit the name
+    // from the title, so relevance matching would wrongly starve them.
+    songQuery = isSongQuery(clean, query)
+    if (songQuery) {
+      const relevant = clean.filter((track) => relevanceMatches(track, query))
+      pool = relevant.length > 0 ? relevant : clean
+    } else {
+      pool = clean
+    }
+    if (pool.length === 0) pool = tracks
   }
 
-  // High quality shows one clean cut per song; `all` allows an alternate.
-  const perSong = quality === 'all' ? maxPerSong : 1
+  // A specific song collapses to one clean cut; anything broader (artist,
+  // genre, mood) keeps an alternate per song so the list stays useful.
+  const perSong = quality === 'all' ? maxPerSong : songQuery ? 1 : 2
   return diversifySearchTracks(pool, limit, perSong, query)
 }
