@@ -1,0 +1,130 @@
+import YTMusic from 'ytmusic-api'
+
+/**
+ * YouTube Music search (better, music-only results plus high-res square covers).
+ *
+ * Additive only: this never touches playback. Hits are mapped onto the existing
+ * track shape with `provider: 'youtube'`, so the current IFrame engine plays them
+ * by `videoId` exactly like it does today. Any failure (init, timeout, parse)
+ * resolves to an empty list and callers fall back to the legacy YouTube search.
+ */
+
+const ENABLED = process.env.YTMUSIC_ENABLED !== 'false'
+const TIMEOUT_MS = Number(process.env.YTMUSIC_TIMEOUT_MS) || 8000
+const CACHE_TTL_MS = 10 * 60 * 1000
+const CACHE_MAX = 300
+
+let client = null
+let initPromise = null
+
+const cache = new Map()
+
+function cacheGet(key) {
+  const hit = cache.get(key)
+  if (!hit) return null
+  if (Date.now() - hit.at > CACHE_TTL_MS) {
+    cache.delete(key)
+    return null
+  }
+  return hit.tracks
+}
+
+function cacheSet(key, tracks) {
+  cache.set(key, { at: Date.now(), tracks })
+  if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value)
+}
+
+function withTimeout(promise, label) {
+  let timer = null
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${label} timed out`)), TIMEOUT_MS)
+  })
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer))
+}
+
+async function getClient() {
+  if (client) return client
+  if (!initPromise) {
+    initPromise = (async () => {
+      const instance = new YTMusic()
+      await instance.initialize()
+      client = instance
+      return instance
+    })().catch((err) => {
+      // Allow the next search to retry from scratch.
+      initPromise = null
+      throw err
+    })
+  }
+  return initPromise
+}
+
+/** Largest available cover, forced to the 1200px variant when possible. */
+function pickCover(thumbnails) {
+  if (!Array.isArray(thumbnails) || thumbnails.length === 0) return ''
+  const best = [...thumbnails].sort(
+    (a, b) => (Number(b.width) || 0) - (Number(a.width) || 0)
+  )[0]
+  const url = String(best?.url || '')
+  if (!url) return ''
+  return url.replace(/=w\d+-h\d+/, '=w1200-h1200')
+}
+
+function normalizeSong(song) {
+  if (!song || !song.videoId) return null
+  const duration = Number(song.duration) || 0
+  if (duration <= 0) return null
+
+  const artists = Array.isArray(song.artists) && song.artists.length
+    ? song.artists
+    : song.artist
+      ? [song.artist]
+      : []
+  const primary = artists[0] || {}
+  const artistName =
+    (song.artist && song.artist.name) ||
+    artists.map((a) => a && a.name).filter(Boolean).join(', ') ||
+    'YouTube Music'
+
+  return {
+    id: song.videoId,
+    provider: 'youtube',
+    title: song.name || 'Untitled',
+    artist: artistName,
+    artistId: primary.artistId || '',
+    album: song.album?.name || '',
+    genre: '',
+    artwork: pickCover(song.thumbnails),
+    mirrors: [],
+    duration,
+    permalink: `https://music.youtube.com/watch?v=${song.videoId}`,
+    playCount: 0,
+    favoriteCount: 0,
+    isStreamable: true,
+  }
+}
+
+export const ytmusic = {
+  enabled: ENABLED,
+
+  async searchMusic(query, limit = 20) {
+    if (!ENABLED) return []
+    const q = String(query || '').trim()
+    if (!q) return []
+
+    const key = `${limit}:${q.toLowerCase()}`
+    const cached = cacheGet(key)
+    if (cached) return cached
+
+    const instance = await withTimeout(getClient(), 'ytmusic init')
+    const songs = await withTimeout(instance.searchSongs(q), 'ytmusic search')
+    const tracks = (Array.isArray(songs) ? songs : [])
+      .filter((song) => song && song.type !== 'ALBUM')
+      .map(normalizeSong)
+      .filter(Boolean)
+      .slice(0, limit)
+
+    if (tracks.length > 0) cacheSet(key, tracks)
+    return tracks
+  },
+}

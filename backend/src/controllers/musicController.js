@@ -1,5 +1,6 @@
 import { audius } from '../services/audius.js'
 import { youtube } from '../services/youtube.js'
+import { ytmusic } from '../services/ytmusic.js'
 import { attachAlbumArt } from '../services/itunesArtwork.js'
 import { refineSearchTracks } from '../services/searchResults.js'
 import { findLyrics } from '../services/lyrics.js'
@@ -47,11 +48,39 @@ export const search = asyncHandler(async (req, res) => {
       quality === 'high'
         ? Math.min(Math.max(limit * 3, 40), 50)
         : Math.min(Math.max(limit * 2, limit + 10), 50)
-    let tracks = await youtube.searchMusic(q, fetchLimit).catch(() => [])
-    tracks = refineSearchTracks(tracks, { limit, query: q, quality })
-    // Search returns provider thumbnails immediately; square-cover resolution
-    // happens on album/playlist surfaces, never on the search critical path.
-    return res.json({ query: q, provider, quality, tracks, artists: [], playlists: [] })
+
+    // Prefer YouTube Music's music-only index: clean single tracks and 1200px
+    // square covers. Purely additive — the hits carry a normal YouTube videoId,
+    // so the existing IFrame engine plays them untouched, and any failure leaves
+    // the legacy YouTube search to fill in.
+    const musicTracks = await ytmusic.searchMusic(q, fetchLimit).catch(() => [])
+    let tracks = musicTracks
+
+    if (tracks.length < limit) {
+      const legacy = refineSearchTracks(
+        await youtube.searchMusic(q, fetchLimit).catch(() => []),
+        { limit, query: q, quality }
+      )
+      const seen = new Set(tracks.map((track) => track.id))
+      for (const track of legacy) {
+        if (tracks.length >= limit) break
+        if (track?.id && !seen.has(track.id)) {
+          seen.add(track.id)
+          tracks.push(track)
+        }
+      }
+    }
+
+    tracks = tracks.slice(0, limit)
+    return res.json({
+      query: q,
+      provider,
+      quality,
+      source: musicTracks.length ? 'ytmusic' : 'youtube',
+      tracks,
+      artists: [],
+      playlists: [],
+    })
   }
 
   const [tracks, artists, playlists] = await Promise.all([
