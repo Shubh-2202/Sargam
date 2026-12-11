@@ -66,29 +66,39 @@ export default function MobileSearch() {
     setSearched(true)
     setFailed(false)
     try {
-      const [main, discover] = await Promise.all([
-        endpoints.search(trimmed, 'tracks', 'youtube', { limit: 30, quality: 'high' }),
-        endpoints.search(trimmed, 'all', 'audius').catch(() => ({ data: {} })),
-      ])
+      // Songs first: paint the primary list the moment it resolves.
+      const main = await endpoints.search(trimmed, 'tracks', 'youtube', {
+        limit: 30,
+        quality: 'high',
+      })
       if (requestId !== requestRef.current) return
       setTracks(main.data.tracks || [])
-      setArtists(discover.data.artists || [])
-      setReleases(discover.data.playlists || [])
+      setLoading(false)
     } catch {
       if (requestId !== requestRef.current) return
       setTracks([])
-      setArtists([])
-      setReleases([])
       setFailed(true)
-    } finally {
-      if (requestId === requestRef.current) setLoading(false)
+      setLoading(false)
     }
+    // Secondary discovery (artists / albums) must never delay the song list.
+    endpoints
+      .search(trimmed, 'all', 'audius')
+      .then(({ data }) => {
+        if (requestId !== requestRef.current) return
+        setArtists(data.artists || [])
+        setReleases(data.playlists || [])
+      })
+      .catch(() => {
+        if (requestId !== requestRef.current) return
+        setArtists([])
+        setReleases([])
+      })
   }, [])
 
   const scheduleSearch = useCallback(
     (q) => {
       window.clearTimeout(debounceRef.current)
-      debounceRef.current = window.setTimeout(() => runSearch(q), 400)
+      debounceRef.current = window.setTimeout(() => runSearch(q), 300)
     },
     [runSearch]
   )

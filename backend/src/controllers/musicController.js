@@ -10,6 +10,21 @@ import { upsertTrack } from '../services/trackCache.js'
 import { ApiError } from '../utils/ApiError.js'
 import { asyncHandler } from '../utils/asyncHandler.js'
 
+/** Resolve with `fallback` if `promise` takes longer than `ms` (never throws). */
+function withTimeout(promise, ms, fallback) {
+  return new Promise((resolve) => {
+    let settled = false
+    const done = (value) => {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      resolve(value)
+    }
+    const timer = setTimeout(() => done(fallback), ms)
+    Promise.resolve(promise).then(done).catch(() => done(fallback))
+  })
+}
+
 function providerOf(req) {
   const p = String(req.query.provider || req.body?.provider || 'youtube').toLowerCase()
   return p === 'audius' ? 'audius' : 'youtube'
@@ -56,11 +71,16 @@ export const search = asyncHandler(async (req, res) => {
     const musicTracks = await ytmusic.searchMusic(q, fetchLimit).catch(() => [])
     let tracks = musicTracks
 
-    if (tracks.length < limit) {
-      const legacy = refineSearchTracks(
-        await youtube.searchMusic(q, fetchLimit).catch(() => []),
-        { limit, query: q, quality }
+    // Only reach for the slower legacy sources when YT Music came back thin, and
+    // never let that fallback hold the response for more than a moment — a fast
+    // partial answer beats a slow complete one.
+    if (tracks.length < Math.ceil(limit * 0.6)) {
+      const legacyRaw = await withTimeout(
+        youtube.searchMusic(q, fetchLimit).catch(() => []),
+        2500,
+        []
       )
+      const legacy = refineSearchTracks(legacyRaw, { limit, query: q, quality })
       const seen = new Set(tracks.map((track) => track.id))
       for (const track of legacy) {
         if (tracks.length >= limit) break
@@ -81,7 +101,7 @@ export const search = asyncHandler(async (req, res) => {
       tracks = await attachAlbumArt(tracks, {
         max: Math.min(limit, 24),
         skipSquare: true,
-        budgetMs: 2000,
+        budgetMs: 800,
       })
     }
 
