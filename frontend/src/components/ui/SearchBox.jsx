@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { endpoints } from '../../lib/api'
+import { endpoints, warmApi } from '../../lib/api'
 import { useUiStore } from '../../store/uiStore'
 import { usePlayerStore } from '../../store/playerStore'
 import Artwork from './Artwork'
@@ -150,7 +150,10 @@ export default function SearchBox({
             setOpen(true)
             setActive(-1)
           }}
-          onFocus={() => setOpen(true)}
+          onFocus={() => {
+            setOpen(true)
+            warmApi()
+          }}
           onKeyDown={onKeyDown}
           placeholder={placeholder}
           aria-label="Search songs, artists, albums, or playlists"

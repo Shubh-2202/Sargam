@@ -4,6 +4,7 @@ import AppShell from './components/layout/AppShell'
 import ProtectedRoute from './routes/ProtectedRoute'
 import { useAuthStore } from './store/authStore'
 import { usePlayerStore } from './store/playerStore'
+import { warmApi } from './lib/api'
 
 import Settings from './pages/Settings'
 import Login from './pages/Login'
@@ -93,6 +94,21 @@ export default function App() {
   useEffect(() => {
     init()
   }, [init])
+
+  // Keep the API warm while the app is open (Render free tier sleeps when idle)
+  // so a search never pays a cold start.
+  useEffect(() => {
+    warmApi()
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') warmApi()
+    }
+    const timer = window.setInterval(onVisible, 8 * 60 * 1000)
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [])
 
   useMediaSession()
   useKeyboardShortcuts()

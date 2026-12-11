@@ -55,6 +55,29 @@ const TTL = {
   artist: 30 * 60 * 1000,
 }
 
+// Instant in-memory search cache: repeat queries and backspacing resolve
+// synchronously, without waiting on IndexedDB or the network. Bounded so memory
+// stays flat.
+const searchMem = new Map()
+const SEARCH_MEM_MAX = 120
+
+function rememberSearch(key, data) {
+  searchMem.delete(key)
+  searchMem.set(key, { at: Date.now(), data })
+  while (searchMem.size > SEARCH_MEM_MAX) searchMem.delete(searchMem.keys().next().value)
+}
+
+// Wake the API (Render free tier sleeps when idle). Called on app load, on a
+// slow interval, and when the user focuses the search box so the first search
+// isn't paying a cold start.
+let lastWarmAt = 0
+export function warmApi() {
+  const now = Date.now()
+  if (now - lastWarmAt < 30000) return
+  lastWarmAt = now
+  Promise.resolve(api.get('/health', { timeout: 6000 })).catch(() => {})
+}
+
 export const endpoints = {
   // auth
   register: (body) => api.post('/auth/register', body),
@@ -67,12 +90,20 @@ export const endpoints = {
   // music
   search: (q, type = 'all', provider = 'youtube', params = {}) => {
     const key = `search:v2:${provider}:${type}:${JSON.stringify(params)}:${String(q).trim().toLowerCase()}`
+    const hot = searchMem.get(key)
+    if (hot && Date.now() - hot.at < TTL.search) {
+      return Promise.resolve({ data: hot.data, cached: true })
+    }
     const load = async () => {
       const res = await api.get('/music/search', { params: { q, type, provider, ...params } })
       warmTracks(res.data)
+      rememberSearch(key, res.data)
       return res
     }
-    return withCache(key, load, { ttl: TTL.search })
+    return withCache(key, load, { ttl: TTL.search }).then((res) => {
+      if (res?.data) rememberSearch(key, res.data)
+      return res
+    })
   },
   trending: (params = {}) => {
     const load = async () => {

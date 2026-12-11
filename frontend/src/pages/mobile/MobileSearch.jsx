@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { endpoints } from '../../lib/api'
+import { endpoints, warmApi } from '../../lib/api'
 import { DISCOVERY_CATEGORIES, genreCover } from '../../lib/categories'
 import { secondsToTime } from '../../lib/format'
 import { useUiStore } from '../../store/uiStore'
@@ -98,7 +98,7 @@ export default function MobileSearch() {
   const scheduleSearch = useCallback(
     (q) => {
       window.clearTimeout(debounceRef.current)
-      debounceRef.current = window.setTimeout(() => runSearch(q), 300)
+      debounceRef.current = window.setTimeout(() => runSearch(q), 250)
     },
     [runSearch]
   )
@@ -185,6 +185,7 @@ export default function MobileSearch() {
           <input
             type="search"
             value={term}
+            onFocus={() => warmApi()}
             aria-label="Search songs, artists, albums, or playlists"
             placeholder="Songs, artists, albums…"
             onChange={(e) => {
