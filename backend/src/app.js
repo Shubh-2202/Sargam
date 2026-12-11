@@ -47,7 +47,12 @@ export function createApp() {
   if (!env.isProd) app.use(morgan('dev'))
 
   app.get('/api/health', (_req, res) => {
-    res.json({ status: 'ok', environment: env.nodeEnv })
+    res.json({
+      status: 'ok',
+      environment: env.nodeEnv,
+      // Render injects the deployed commit; lets us confirm a redeploy shipped.
+      commit: String(process.env.RENDER_GIT_COMMIT || process.env.GIT_COMMIT || 'dev').slice(0, 7),
+    })
   })
 
   app.use('/api', apiLimiter)
