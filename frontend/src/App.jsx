@@ -4,6 +4,7 @@ import AppShell from './components/layout/AppShell'
 import ProtectedRoute from './routes/ProtectedRoute'
 import { useAuthStore } from './store/authStore'
 import { usePlayerStore } from './store/playerStore'
+import { youtubeEngine } from './lib/youtubeEngine'
 
 import Settings from './pages/Settings'
 import Login from './pages/Login'
@@ -93,6 +94,25 @@ export default function App() {
   useEffect(() => {
     init()
   }, [init])
+
+  // Warm the hidden YouTube player on the very first interaction so the first
+  // track starts faster (the iframe API + player build otherwise happens on the
+  // exact click that is supposed to begin playback).
+  useEffect(() => {
+    const warm = () => {
+      try {
+        youtubeEngine.preload()
+      } catch {
+        /* ignore */
+      }
+    }
+    window.addEventListener('pointerdown', warm, { once: true, passive: true })
+    window.addEventListener('keydown', warm, { once: true })
+    return () => {
+      window.removeEventListener('pointerdown', warm)
+      window.removeEventListener('keydown', warm)
+    }
+  }, [])
 
   useMediaSession()
   useKeyboardShortcuts()

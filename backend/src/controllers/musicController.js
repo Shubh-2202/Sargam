@@ -83,7 +83,7 @@ export const search = asyncHandler(async (req, res) => {
       tracks = await attachAlbumArt(tracks, {
         max: Math.min(limit, 24),
         skipSquare: true,
-        budgetMs: 2000,
+        budgetMs: 1500,
       })
     }
 
