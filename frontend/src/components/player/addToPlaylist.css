@@ -16,6 +16,7 @@
   background: #1b1b1b;
   border: 1px solid #2f2f2f;
   box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+  animation: sgFadeIn 150ms ease-out both;
 }
 
 .sgp-addpl__panel--right {
