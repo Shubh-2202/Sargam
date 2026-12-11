@@ -127,4 +127,31 @@ export const ytmusic = {
     if (tracks.length > 0) cacheSet(key, tracks)
     return tracks
   },
+
+  /**
+   * Clean "up next" radio for a track. Unlike raw YouTube related videos, these
+   * are official releases with real album metadata, so the queue stops filling
+   * with user-uploaded "official music video" junk. Album is required — a track
+   * with no album is almost always a low-quality upload.
+   */
+  async related(videoId, limit = 10) {
+    if (!ENABLED) return []
+    const id = String(videoId || '').trim()
+    if (!id) return []
+
+    const key = `rel:${limit}:${id}`
+    const cached = cacheGet(key)
+    if (cached) return cached
+
+    const instance = await withTimeout(getClient(), 'ytmusic init')
+    const upNext = await withTimeout(instance.getUpNexts(id), 'ytmusic up-next')
+    const tracks = (Array.isArray(upNext) ? upNext : [])
+      .filter((song) => song && song.type === 'SONG' && song.videoId && song.videoId !== id)
+      .map(normalizeSong)
+      .filter((track) => track && track.album && track.artist && track.duration > 30)
+      .slice(0, limit)
+
+    if (tracks.length > 0) cacheSet(key, tracks)
+    return tracks
+  },
 }

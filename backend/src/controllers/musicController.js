@@ -106,8 +106,15 @@ export const related = asyncHandler(async (req, res) => {
   const id = String(req.params.id || '').trim()
   if (!id) throw ApiError.badRequest('A video id is required')
   const limit = Math.min(Number(req.query.limit) || 10, 20)
-  const tracks = await youtube.related(id, limit)
-  res.json({ tracks })
+
+  // YouTube Music's "up next" radio returns official tracks with album metadata,
+  // so autoplay no longer appends raw user uploads ("... OFFICIAL M...", tags).
+  const musicTracks = await ytmusic.related(id, limit).catch(() => [])
+  const tracks = musicTracks.length > 0
+    ? musicTracks
+    : await youtube.related(id, limit)
+
+  res.json({ tracks, source: musicTracks.length ? 'ytmusic' : 'youtube' })
 })
 
 const forYouCache = new Map()

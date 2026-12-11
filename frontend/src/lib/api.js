@@ -91,7 +91,7 @@ export const endpoints = {
       warmTracks(res.data)
       return res
     }
-    return withCache(`related:${id}:${JSON.stringify(params)}`, load, { ttl: TTL.related })
+    return withCache(`related:v2:${id}:${JSON.stringify(params)}`, load, { ttl: TTL.related })
   },
   // Personalized and cheap; not persisted to avoid cross-user leakage.
   forYou: (params) => api.get('/music/for-you', { params }),
