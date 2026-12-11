@@ -733,15 +733,26 @@ async function drain() {
  * showing a blank tile. Lookups are grouped by cleaned title/artist so
  * duplicate songs share one request.
  */
+
+// Hosts that already serve clean, square album artwork. When `skipSquare` is
+// set, tracks backed by these are left untouched (no need to spend an upstream
+// lookup re-resolving art that is already correct).
+const SQUARE_COVER_HOST = /(?:yt3\.googleusercontent\.com|mzstatic\.com|dzcdn\.net|saavncdn\.com)/i
+
+export function hasSquareCover(url) {
+  return SQUARE_COVER_HOST.test(String(url || ''))
+}
+
 export async function attachAlbumArt(
   tracks,
-  { max = 10, concurrency = 4, budgetMs = 3500 } = {}
+  { max = 10, concurrency = 4, budgetMs = 3500, skipSquare = false } = {}
 ) {
   if (!Array.isArray(tracks) || tracks.length === 0) return tracks
 
   const targets = tracks
     .map((track, index) => ({ track, index }))
     .filter(({ track }) => track && track.id && track.provider === 'youtube' && track.title)
+    .filter(({ track }) => !(skipSquare && hasSquareCover(track.artwork)))
     .slice(0, max)
 
   if (targets.length === 0) return tracks

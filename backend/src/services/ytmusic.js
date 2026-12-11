@@ -66,7 +66,11 @@ async function getClient() {
   return initPromise
 }
 
-/** Largest available cover, forced to the 1200px variant when possible. */
+/**
+ * Largest available cover. We keep the provider's own highest resolution
+ * instead of forcing 1200px — googleusercontent upscales a smaller source and
+ * that only looks blurry. If the largest is tiny, bump it to a sane square.
+ */
 function pickCover(thumbnails) {
   if (!Array.isArray(thumbnails) || thumbnails.length === 0) return ''
   const best = [...thumbnails].sort(
@@ -74,7 +78,11 @@ function pickCover(thumbnails) {
   )[0]
   const url = String(best?.url || '')
   if (!url) return ''
-  return url.replace(/=w\d+-h\d+/, '=w1200-h1200')
+  const width = Number(best?.width) || 0
+  if (width > 0 && width < 300) {
+    return url.replace(/=w\d+-h\d+/, '=w544-h544')
+  }
+  return url
 }
 
 function normalizeSong(song) {

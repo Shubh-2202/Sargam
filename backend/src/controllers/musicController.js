@@ -72,6 +72,19 @@ export const search = asyncHandler(async (req, res) => {
     }
 
     tracks = tracks.slice(0, limit)
+
+    // Ensure every result carries a real square album cover. YT Music hits
+    // already have clean 1200px covers (skipped); any legacy YouTube fallbacks
+    // keep a 16:9 poster, so those get a true square cover from iTunes/Deezer/
+    // Saavn with the original thumbnail kept as a mirror fallback.
+    if (quality === 'high' && wantsCovers(req) && tracks.length) {
+      tracks = await attachAlbumArt(tracks, {
+        max: Math.min(limit, 24),
+        skipSquare: true,
+        budgetMs: 2000,
+      })
+    }
+
     return res.json({
       query: q,
       provider,
@@ -196,6 +209,13 @@ export const forYou = asyncHandler(async (req, res) => {
   }
 
   const personalized = seeds.length > 0
+  if (wantsCovers(req) && tracks.length) {
+    tracks = await attachAlbumArt(tracks, {
+      max: Math.min(limit, 16),
+      skipSquare: true,
+      budgetMs: 1800,
+    })
+  }
   forYouCache.set(userId, { at: Date.now(), tracks, personalized })
   if (forYouCache.size > 200) {
     forYouCache.delete(forYouCache.keys().next().value)
@@ -286,15 +306,19 @@ export const getArtist = asyncHandler(async (req, res) => {
     )
     const list = matching.length >= 4 ? matching : tracks
     if (!list.length) throw ApiError.notFound('Artist not found')
+    const coverList =
+      wantsCovers(req) && list.length
+        ? await attachAlbumArt(list, { max: Math.min(list.length, 20), skipSquare: true, budgetMs: 1800 })
+        : list
     return res.json({
       artist: {
         id,
         provider: 'youtube',
         name: label,
-        artwork: list[0]?.artwork || '',
+        artwork: coverList[0]?.artwork || '',
         followers: 0,
       },
-      tracks: list,
+      tracks: coverList,
     })
   }
 
