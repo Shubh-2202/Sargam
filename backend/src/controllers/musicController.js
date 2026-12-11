@@ -54,26 +54,24 @@ export const search = asyncHandler(async (req, res) => {
     // so the existing IFrame engine plays them untouched, and any failure leaves
     // the legacy YouTube search to fill in.
     const musicTracks = await ytmusic.searchMusic(q, fetchLimit).catch(() => [])
+    let tracks = musicTracks
 
-    // Build a wider pool, then run the same music-only relevance / variant /
-    // duplicate filtering the legacy path uses. This is what actually keeps the
-    // results "music only and on-topic" — it drops unrelated uploads, sped-up /
-    // remix variants and duplicate re-uploads, regardless of which source
-    // produced them.
-    const pool = [...musicTracks]
-    if (pool.length < limit) {
-      const legacy = await youtube.searchMusic(q, fetchLimit).catch(() => [])
-      const seen = new Set(pool.map((track) => track.id))
+    if (tracks.length < limit) {
+      const legacy = refineSearchTracks(
+        await youtube.searchMusic(q, fetchLimit).catch(() => []),
+        { limit, query: q, quality }
+      )
+      const seen = new Set(tracks.map((track) => track.id))
       for (const track of legacy) {
+        if (tracks.length >= limit) break
         if (track?.id && !seen.has(track.id)) {
           seen.add(track.id)
-          pool.push(track)
+          tracks.push(track)
         }
       }
     }
 
-    let tracks = refineSearchTracks(pool, { limit, query: q, quality })
-    if (tracks.length === 0) tracks = pool.slice(0, limit)
+    tracks = tracks.slice(0, limit)
 
     // Ensure every result carries a real square album cover. YT Music hits
     // already have clean 1200px covers (skipped); any legacy YouTube fallbacks
@@ -83,7 +81,7 @@ export const search = asyncHandler(async (req, res) => {
       tracks = await attachAlbumArt(tracks, {
         max: Math.min(limit, 24),
         skipSquare: true,
-        budgetMs: 1500,
+        budgetMs: 2000,
       })
     }
 

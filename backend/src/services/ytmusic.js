@@ -123,16 +123,6 @@ function normalizeSong(song) {
 export const ytmusic = {
   enabled: ENABLED,
 
-  /** Warm the session so the first real search doesn't pay init cost. */
-  async preload() {
-    if (!ENABLED) return
-    try {
-      await withTimeout(getClient(), 'ytmusic init')
-    } catch {
-      /* first search will retry */
-    }
-  },
-
   async searchMusic(query, limit = 20) {
     if (!ENABLED) return []
     const q = String(query || '').trim()
