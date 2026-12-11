@@ -137,6 +137,29 @@ export const ytmusic = {
     }
   },
 
+  /** Ultra-fast YouTube Music search suggestions for typeahead. */
+  async suggestions(query, limit = 8) {
+    if (!ENABLED) return []
+    const q = String(query || '').trim()
+    if (q.length < 2) return []
+    const key = `sug:${limit}:${q.toLowerCase()}`
+    const cached = cacheGet(key)
+    if (cached) return cached
+    try {
+      const instance = await withTimeout(getClient(), 'ytmusic init')
+      const raw = await withTimeout(instance.getSearchSuggestions(q), 'ytmusic suggest')
+      const list = (Array.isArray(raw) ? raw : [])
+        .map((s) => (typeof s === 'string' ? s : s?.query || s?.text || ''))
+        .map((s) => String(s).trim())
+        .filter(Boolean)
+      const out = [...new Set(list)].slice(0, limit)
+      if (out.length) cacheSet(key, out)
+      return out
+    } catch {
+      return []
+    }
+  },
+
   async searchMusic(query, limit = 20) {
     if (!ENABLED) return []
     const q = String(query || '').trim()

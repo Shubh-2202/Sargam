@@ -26,6 +26,7 @@ export default function SearchBox({
   const [results, setResults] = useState([])
   const [loading, setLoading] = useState(false)
   const [active, setActive] = useState(-1)
+  const [suggestions, setSuggestions] = useState([])
   const boxRef = useRef(null)
   const inputRef = useRef(null)
 
@@ -35,6 +36,7 @@ export default function SearchBox({
   const playTrackWithRelated = usePlayerStore((s) => s.playTrackWithRelated)
 
   const debouncedTerm = useDebounced(term.trim(), 250)
+  const debouncedSuggest = useDebounced(term.trim(), 130)
 
   useEffect(() => {
     if (!shortcut) return
@@ -69,6 +71,24 @@ export default function SearchBox({
       alive = false
     }
   }, [debouncedTerm])
+
+  // Instant typeahead suggestions (separate, faster debounce than results).
+  useEffect(() => {
+    if (debouncedSuggest.length < 2) {
+      setSuggestions([])
+      return
+    }
+    let alive = true
+    endpoints
+      .suggestions(debouncedSuggest)
+      .then(({ data }) => {
+        if (alive) setSuggestions((data.suggestions || []).slice(0, 6))
+      })
+      .catch(() => alive && setSuggestions([]))
+    return () => {
+      alive = false
+    }
+  }, [debouncedSuggest])
 
   useEffect(() => {
     const onClick = (e) => {
@@ -165,7 +185,7 @@ export default function SearchBox({
         )}
       </form>
 
-      {open && (showHistory ? history.length > 0 : results.length > 0 || loading) && (
+      {open && (showHistory ? history.length > 0 : results.length > 0 || loading || suggestions.length > 0) && (
         <div className="sg-search-menu absolute left-0 right-0 mt-gutter-xs rounded-md bg-surface-elevated border border-outline shadow-xl overflow-hidden z-50">
           {showHistory && (
             <>
@@ -196,6 +216,30 @@ export default function SearchBox({
                 >
                   <span className="material-symbols-outlined sg-search-row__icon text-on-surface-muted text-title-md">history</span>
                   <span className="sg-search-row__text font-body text-body-md text-on-surface truncate">{h}</span>
+                </button>
+              ))}
+            </>
+          )}
+
+          {showResults && suggestions.length > 0 && (
+            <>
+              <div className="sg-search-menu__head flex items-center px-gutter-md pt-gutter-sm pb-gutter-xs">
+                <span className="font-body text-label-sm text-on-surface-muted uppercase tracking-wider">
+                  Suggestions
+                </span>
+              </div>
+              {suggestions.map((s) => (
+                <button
+                  key={`sug-${s}`}
+                  type="button"
+                  onClick={() => {
+                    setTerm(s)
+                    goToResults(s)
+                  }}
+                  className="sg-search-row sg-search-row--history w-full flex items-center gap-gutter-sm px-gutter-md py-gutter-sm text-left hover:bg-surface-card transition-colors"
+                >
+                  <span className="material-symbols-outlined sg-search-row__icon text-on-surface-muted text-title-md">search</span>
+                  <span className="sg-search-row__text font-body text-body-md text-on-surface truncate">{s}</span>
                 </button>
               ))}
             </>

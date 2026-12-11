@@ -29,6 +29,7 @@ export default function MobileSearch() {
   const [searched, setSearched] = useState(false)
   const [failed, setFailed] = useState(false)
   const [playlists, setPlaylists] = useState([])
+  const [suggestions, setSuggestions] = useState([])
 
   const history = useUiStore((s) => s.searchHistory)
   const pushSearch = useUiStore((s) => s.pushSearch)
@@ -104,6 +105,30 @@ export default function MobileSearch() {
   )
 
   useEffect(() => () => window.clearTimeout(debounceRef.current), [])
+
+  // Instant typeahead suggestions while typing (faster than the full search).
+  useEffect(() => {
+    const t = term.trim()
+    if (t.length < 2) {
+      setSuggestions([])
+      return
+    }
+    let alive = true
+    const id = window.setTimeout(() => {
+      endpoints
+        .suggestions(t)
+        .then(({ data }) => {
+          if (alive) setSuggestions((data.suggestions || []).slice(0, 6))
+        })
+        .catch(() => {
+          if (alive) setSuggestions([])
+        })
+    }, 130)
+    return () => {
+      alive = false
+      window.clearTimeout(id)
+    }
+  }, [term])
 
   useEffect(() => {
     if (initial) {
@@ -210,6 +235,19 @@ export default function MobileSearch() {
           ) : null}
         </form>
       </header>
+
+      {term.trim().length >= 2 && suggestions.length > 0 && (loading || !searched) && (
+        <div
+          className="sgm-pills"
+          style={{ padding: '0 var(--sgm-page-margin)', flexWrap: 'wrap', overflow: 'visible' }}
+        >
+          {suggestions.map((s) => (
+            <button key={s} type="button" className="sgm-pill" onClick={() => quickSearch(s)}>
+              {s}
+            </button>
+          ))}
+        </div>
+      )}
 
       {loading && tracks.length === 0 && mergedArtists.length === 0 && releases.length === 0 && (
         <RowSkeleton count={4} />

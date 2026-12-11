@@ -132,6 +132,18 @@ export const search = asyncHandler(async (req, res) => {
 })
 
 /**
+ * Fast search suggestions (typeahead). Tiny payload, short cache, so the search
+ * bar can show feedback the instant the user types while the full song search
+ * resolves in the background.
+ */
+export const suggest = asyncHandler(async (req, res) => {
+  const q = String(req.query.q || '').trim()
+  if (q.length < 2) return res.json({ query: q, suggestions: [] })
+  const suggestions = await ytmusic.suggestions(q, 8).catch(() => [])
+  res.json({ query: q, suggestions })
+})
+
+/**
  * YouTube-recommended tracks for a video. Autoplay uses this so it follows the
  * current track's vibe instead of replaying arbitrary search results.
  */

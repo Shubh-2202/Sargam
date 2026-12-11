@@ -105,6 +105,9 @@ export const endpoints = {
       return res
     })
   },
+  // Fast typeahead suggestions (tiny payload) so the search bar gives instant
+  // feedback while the full song search resolves.
+  suggestions: (q) => api.get('/music/suggest', { params: { q } }),
   trending: (params = {}) => {
     const load = async () => {
       const res = await api.get('/music/trending', {

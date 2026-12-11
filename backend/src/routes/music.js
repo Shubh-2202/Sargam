@@ -2,6 +2,7 @@ import { Router } from 'express'
 import { requireAuth } from '../middleware/auth.js'
 import {
   search,
+  suggest,
   related,
   forYou,
   trending,
@@ -18,6 +19,7 @@ import {
 const router = Router()
 
 router.get('/search', search)
+router.get('/suggest', suggest)
 router.get('/related/:id', related)
 router.get('/for-you', requireAuth, forYou)
 router.get('/trending', trending)
