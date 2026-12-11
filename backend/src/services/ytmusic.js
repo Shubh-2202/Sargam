@@ -15,9 +15,11 @@ const CACHE_TTL_MS = 10 * 60 * 1000
 const CACHE_MAX = 300
 
 // A real song runs seconds-to-a-few-minutes. Longer "tracks" are compilations,
-// mixes or full collections, so they are rejected outright.
+// mixes or full collections, so they are rejected outright. Devotional
+// bhajans/kirtans are a legitimate exception and can run very long, so the cap
+// is generous here and the title-based compilation filter does the real work.
 const MIN_SONG_SECONDS = 30
-const MAX_SONG_SECONDS = 720
+const MAX_SONG_SECONDS = 2 * 60 * 60
 const COMPILATION_TITLE =
   /\b(?:jukebox|non[\s-]?stop|mega\s*mix|compilation|full\s+album|best\s+songs?|all\s+songs?|songs?\s+collection|medley|1\s*hour|one\s*hour|dj\s+(?:mix|set))\b/i
 
@@ -88,7 +90,9 @@ function pickCover(thumbnails) {
 function normalizeSong(song) {
   if (!song || !song.videoId) return null
   const duration = Number(song.duration) || 0
-  if (duration < MIN_SONG_SECONDS || duration > MAX_SONG_SECONDS) return null
+  // Only enforce bounds when the duration is actually known — never drop a song
+  // just because the provider omitted it.
+  if (duration > 0 && (duration < MIN_SONG_SECONDS || duration > MAX_SONG_SECONDS)) return null
   if (COMPILATION_TITLE.test(String(song.name || ''))) return null
 
   const artists = Array.isArray(song.artists) && song.artists.length
@@ -164,7 +168,8 @@ export const ytmusic = {
     const tracks = (Array.isArray(upNext) ? upNext : [])
       .filter((song) => song && song.type === 'SONG' && song.videoId && song.videoId !== id)
       .map(normalizeSong)
-      .filter((track) => track && track.album && track.artist && track.duration > 30)
+      // Keep autoplay snappy — no multi-minute kirtans/mixes in the up-next radio.
+      .filter((track) => track && track.album && track.artist && track.duration > 30 && track.duration <= 900)
       .slice(0, limit)
 
     if (tracks.length > 0) cacheSet(key, tracks)

@@ -66,7 +66,7 @@ export const endpoints = {
 
   // music
   search: (q, type = 'all', provider = 'youtube', params = {}) => {
-    const key = `search:${provider}:${type}:${JSON.stringify(params)}:${String(q).trim().toLowerCase()}`
+    const key = `search:v2:${provider}:${type}:${JSON.stringify(params)}:${String(q).trim().toLowerCase()}`
     const load = async () => {
       const res = await api.get('/music/search', { params: { q, type, provider, ...params } })
       warmTracks(res.data)
