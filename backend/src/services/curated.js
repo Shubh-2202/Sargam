@@ -243,6 +243,11 @@ const ROTATION_MS = 60 * 60 * 1000
 const CONCURRENCY = 3
 const CACHE_MAX = 60
 
+// Songs are short; anything longer is a compilation/mix and must not appear.
+const MAX_SONG_SECONDS = 720
+const COMPILATION_TITLE =
+  /\b(?:jukebox|non[\s-]?stop|mega\s*mix|compilation|full\s+album|best\s+songs?|all\s+songs?|songs?\s+collection|medley|1\s*hour|one\s*hour|dj\s+(?:mix|set))\b/i
+
 const caches = new Map()
 const inflight = new Map()
 
@@ -331,7 +336,11 @@ async function buildCollection(seeds, limit) {
           6
         )
         const picked = pickSeedResult(seed, tracks)
-        if (picked) {
+        const isSong =
+          picked &&
+          !(Number(picked.duration) > MAX_SONG_SECONDS) &&
+          !COMPILATION_TITLE.test(String(picked.title || ''))
+        if (isSong) {
           results[index] = {
             ...picked,
             artist: seed.artist || picked.artist,

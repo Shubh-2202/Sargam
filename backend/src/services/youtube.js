@@ -597,7 +597,9 @@ export const youtube = {
       tracks = [...tracks, ...extra]
     }
 
-    const ordered = orderBySongs(uniqueById(tracks)).slice(0, limit)
+    const ordered = orderBySongs(uniqueById(tracks))
+      .filter((v) => !(Number(v.duration) > MAX_SONG_SECONDS))
+      .slice(0, limit)
     if (ordered.length > 0) cacheSet(key, ordered)
     return ordered
   },
@@ -681,7 +683,9 @@ export const youtube = {
       }
     }
 
-    const tracks = orderBySongs(merged).slice(0, limit)
+    const tracks = orderBySongs(merged)
+      .filter((v) => !(Number(v.duration) > MAX_SONG_SECONDS))
+      .slice(0, limit)
     if (tracks.length === 0 && cached) return cached.tracks
 
     trendingCache.set(cacheKey, { at: Date.now(), tracks })

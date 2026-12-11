@@ -14,6 +14,13 @@ const TIMEOUT_MS = Number(process.env.YTMUSIC_TIMEOUT_MS) || 8000
 const CACHE_TTL_MS = 10 * 60 * 1000
 const CACHE_MAX = 300
 
+// A real song runs seconds-to-a-few-minutes. Longer "tracks" are compilations,
+// mixes or full collections, so they are rejected outright.
+const MIN_SONG_SECONDS = 30
+const MAX_SONG_SECONDS = 720
+const COMPILATION_TITLE =
+  /\b(?:jukebox|non[\s-]?stop|mega\s*mix|compilation|full\s+album|best\s+songs?|all\s+songs?|songs?\s+collection|medley|1\s*hour|one\s*hour|dj\s+(?:mix|set))\b/i
+
 let client = null
 let initPromise = null
 
@@ -73,7 +80,8 @@ function pickCover(thumbnails) {
 function normalizeSong(song) {
   if (!song || !song.videoId) return null
   const duration = Number(song.duration) || 0
-  if (duration <= 0) return null
+  if (duration < MIN_SONG_SECONDS || duration > MAX_SONG_SECONDS) return null
+  if (COMPILATION_TITLE.test(String(song.name || ''))) return null
 
   const artists = Array.isArray(song.artists) && song.artists.length
     ? song.artists

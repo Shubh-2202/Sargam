@@ -83,7 +83,7 @@ export const endpoints = {
       return res
     }
     if (params.force) return load()
-    return withCache(`trending:${JSON.stringify(params)}`, load, { ttl: TTL.trending })
+    return withCache(`trending:v2:${JSON.stringify(params)}`, load, { ttl: TTL.trending })
   },
   related: (id, params = {}) => {
     const load = async () => {
@@ -101,7 +101,7 @@ export const endpoints = {
       warmTracks(res.data)
       return res
     }
-    return withCache(`onRepeat:${JSON.stringify(params)}`, load, { ttl: TTL.curated })
+    return withCache(`onRepeat:v2:${JSON.stringify(params)}`, load, { ttl: TTL.curated })
   },
   curated: (id, params = {}) => {
     const load = async () => {
@@ -109,7 +109,7 @@ export const endpoints = {
       warmTracks(res.data)
       return res
     }
-    return withCache(`curated:${id}:${JSON.stringify(params)}`, load, { ttl: TTL.curated })
+    return withCache(`curated:v2:${id}:${JSON.stringify(params)}`, load, { ttl: TTL.curated })
   },
   track: (id, provider = 'youtube') => api.get(`/music/track/${id}`, { params: { provider } }),
   artist: (id, params = {}) => {
