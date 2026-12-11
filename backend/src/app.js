@@ -16,9 +16,10 @@ import userRoutes from './routes/users.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 // When the SPA is built alongside the API (single-origin deploy), serve it.
-// On Render the frontend lives on Vercel, so this directory is simply absent
-// and the static/fallback middleware below no-ops.
-const clientDist = path.resolve(__dirname, '../../frontend/dist')
+// The desktop build overrides this with STATIC_DIR pointing at the bundled dist.
+const clientDist = process.env.STATIC_DIR
+  ? path.resolve(process.env.STATIC_DIR)
+  : path.resolve(__dirname, '../../frontend/dist')
 
 export function createApp() {
   const app = express()

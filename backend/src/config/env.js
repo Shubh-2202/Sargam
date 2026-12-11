@@ -10,7 +10,11 @@ import dotenv from 'dotenv'
  *   otherwise silently enable production cookie behaviour on localhost.
  */
 const onPlatform = Boolean(
-  process.env.RENDER || process.env.RENDER_SERVICE_ID || process.env.DYNO
+  process.env.RENDER ||
+    process.env.RENDER_SERVICE_ID ||
+    process.env.DYNO ||
+    // Desktop build injects its own env; never let a stray .env override it.
+    process.env.SARGAM_DESKTOP
 )
 if (!onPlatform) {
   dotenv.config({ override: true })
