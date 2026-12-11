@@ -1,11 +1,14 @@
+import { useNavigate } from 'react-router-dom'
 import { usePlayerStore } from '../../store/playerStore'
 import { useUiStore } from '../../store/uiStore'
 import { secondsToTime } from '../../lib/format'
 import Artwork from '../ui/Artwork'
 
 export default function QueuePanel() {
+  const navigate = useNavigate()
   const open = useUiStore((s) => s.queueOpen)
   const close = useUiStore((s) => s.closeQueue)
+  const closeNowPlaying = useUiStore((s) => s.closeNowPlaying)
   const queue = usePlayerStore((s) => s.queue)
   const index = usePlayerStore((s) => s.index)
   const playQueue = usePlayerStore((s) => s.playQueue)
@@ -20,14 +23,29 @@ export default function QueuePanel() {
       <aside className="relative w-full max-w-sm h-full bg-surface-container border-l border-outline flex flex-col animate-[slideIn_220ms_cubic-bezier(0.2,0,0,1)]">
         <header className="flex items-center justify-between px-gutter-lg py-gutter-md border-b border-outline-variant">
           <h2 className="font-headline text-headline-md text-on-surface">Queue</h2>
-          <button
-            type="button"
-            aria-label="Close queue"
-            onClick={close}
-            className="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-muted hover:text-on-surface hover:bg-surface-elevated"
-          >
-            <span className="material-symbols-outlined text-title-md">close</span>
-          </button>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              aria-label="Add more music"
+              title="Add more music"
+              onClick={() => {
+                close()
+                closeNowPlaying()
+                navigate('/search')
+              }}
+              className="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-muted hover:text-on-surface hover:bg-surface-elevated"
+            >
+              <span className="material-symbols-outlined text-title-md">add</span>
+            </button>
+            <button
+              type="button"
+              aria-label="Close queue"
+              onClick={close}
+              className="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-muted hover:text-on-surface hover:bg-surface-elevated"
+            >
+              <span className="material-symbols-outlined text-title-md">close</span>
+            </button>
+          </div>
         </header>
 
         <div className="flex-1 overflow-y-auto py-gutter-sm">

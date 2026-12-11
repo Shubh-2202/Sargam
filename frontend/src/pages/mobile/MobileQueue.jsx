@@ -8,6 +8,7 @@ import { MobilePage, EmptyCard } from '../../components/mobile/MobileUI'
 /** Mobile Queue — reads the real queue and controls the real playback. */
 export default function MobileQueue() {
   const closeQueue = useUiStore((s) => s.closeQueue)
+  const closeNowPlaying = useUiStore((s) => s.closeNowPlaying)
   const openNowPlaying = useUiStore((s) => s.openNowPlaying)
   const queue = usePlayerStore((s) => s.queue)
   const index = usePlayerStore((s) => s.index)
@@ -153,7 +154,10 @@ export default function MobileQueue() {
               to="/search"
               className="sgm-cta"
               style={{ margin: '0 var(--sgm-page-margin)' }}
-              onClick={closeQueue}
+              onClick={() => {
+                closeQueue()
+                closeNowPlaying()
+              }}
             >
               <span className="material-symbols-outlined" style={{ fontSize: 20 }}>add</span>
               Add more music

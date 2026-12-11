@@ -35,6 +35,7 @@ export default function MobileCollection({ kind = 'playlist' }) {
   const [addOpen, setAddOpen] = useState(false)
   const [coverBusy, setCoverBusy] = useState(false)
   const [coverError, setCoverError] = useState('')
+  const [removeError, setRemoveError] = useState('')
   const [themesOpen, setThemesOpen] = useState(false)
   const coverInputRef = useRef(null)
 
@@ -70,6 +71,17 @@ export default function MobileCollection({ kind = 'playlist' }) {
       .playlist(id)
       .then(({ data: payload }) => setData(payload.playlist))
       .catch(() => {})
+  }
+
+  const removeTrack = async (track) => {
+    setRemoveError('')
+    try {
+      const { data: payload } = await endpoints.removeTrack(id, track.id)
+      if (payload?.playlist) setData(payload.playlist)
+      else refresh()
+    } catch (err) {
+      setRemoveError(err.message || 'Could not remove the song')
+    }
   }
 
   const chooseCover = async (e) => {
@@ -327,6 +339,11 @@ export default function MobileCollection({ kind = 'playlist' }) {
             <h2 className="sgm-section__title">Tracks</h2>
             <span className="sgm-row__time">{tracks.length} songs</span>
           </div>
+          {removeError && (
+            <p role="alert" className="sgm-empty__text" style={{ color: 'var(--sgm-danger)', margin: 0 }}>
+              {removeError}
+            </p>
+          )}
           <div className="sgm-list">
             {tracks.map((track, i) => {
               const liked = likedSongs.some((t) => t.id === track.id)
@@ -342,34 +359,60 @@ export default function MobileCollection({ kind = 'playlist' }) {
                   active={currentId === track.id}
                   onPress={() => playQueue(tracks, i)}
                   trailing={
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        toggleLike(track).catch(() => {})
-                      }}
-                      aria-label={liked ? 'Remove from Liked Songs' : 'Add to Liked Songs'}
-                      aria-pressed={liked}
-                      style={{
-                        width: 36,
-                        height: 36,
-                        border: 0,
-                        background: 'transparent',
-                        color: liked ? 'var(--sgm-primary)' : 'var(--sgm-muted)',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        cursor: 'pointer',
-                        flexShrink: 0,
-                      }}
-                    >
-                      <span
-                        className="material-symbols-outlined"
-                        style={{ fontSize: 20, fontVariationSettings: liked ? "'FILL' 1" : "'FILL' 0" }}
+                    <>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          toggleLike(track).catch(() => {})
+                        }}
+                        aria-label={liked ? 'Remove from Liked Songs' : 'Add to Liked Songs'}
+                        aria-pressed={liked}
+                        style={{
+                          width: 36,
+                          height: 36,
+                          border: 0,
+                          background: 'transparent',
+                          color: liked ? 'var(--sgm-primary)' : 'var(--sgm-muted)',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          cursor: 'pointer',
+                          flexShrink: 0,
+                        }}
                       >
-                        favorite
-                      </span>
-                    </button>
+                        <span
+                          className="material-symbols-outlined"
+                          style={{ fontSize: 20, fontVariationSettings: liked ? "'FILL' 1" : "'FILL' 0" }}
+                        >
+                          favorite
+                        </span>
+                      </button>
+                      {kind === 'playlist' && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            removeTrack(track)
+                          }}
+                          aria-label={`Remove ${track.title} from playlist`}
+                          style={{
+                            width: 36,
+                            height: 36,
+                            border: 0,
+                            background: 'transparent',
+                            color: 'var(--sgm-muted)',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            cursor: 'pointer',
+                            flexShrink: 0,
+                          }}
+                        >
+                          <span className="material-symbols-outlined" style={{ fontSize: 20 }}>close</span>
+                        </button>
+                      )}
+                    </>
                   }
                 />
               )
