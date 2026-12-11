@@ -32,7 +32,13 @@ export default function TrackRow({
       role="button"
       tabIndex={0}
       onClick={handlePlay}
-      onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && handlePlay()}
+      onKeyDown={(e) => {
+        if (e.target !== e.currentTarget) return
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          handlePlay()
+        }
+      }}
       className={`group grid items-center gap-gutter-md px-gutter-sm py-gutter-xs rounded transition-colors duration-state-change cursor-pointer ${
         active ? 'bg-surface-elevated' : 'hover:bg-surface-elevated'
       }`}

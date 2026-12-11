@@ -331,6 +331,7 @@ export default function DesktopNowPlaying() {
                       tabIndex={0}
                       onClick={() => playQueue(queue, index + 1 + i)}
                       onKeyDown={(e) => {
+                        if (e.target !== e.currentTarget) return
                         if (e.key === 'Enter' || e.key === ' ') {
                           e.preventDefault()
                           playQueue(queue, index + 1 + i)

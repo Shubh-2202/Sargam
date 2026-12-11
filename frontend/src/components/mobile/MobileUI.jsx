@@ -138,6 +138,7 @@ export function TrackRowMobile({ title, subtitle, artwork, mirrors, duration, ac
         className={`sgm-row ${active ? 'sgm-row--active' : ''}`}
         onClick={onPress}
         onKeyDown={(e) => {
+          if (e.target !== e.currentTarget) return
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault()
             onPress?.()

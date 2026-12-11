@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react'
 import { endpoints } from './api'
+import { useAuthStore } from '../store/authStore'
 
 const TTL_MS = 5 * 60 * 1000
-let cache = { at: 0, tracks: [], personalized: false, limit: 0 }
+// Keyed by user id so a logout/login cannot serve the previous account's
+// personalized feed from this module-level cache.
+let cache = { at: 0, tracks: [], personalized: false, limit: 0, userId: null }
 
 /**
  * Personalized recommendations from the user's likes/recent plays (server
@@ -10,13 +13,15 @@ let cache = { at: 0, tracks: [], personalized: false, limit: 0 }
  * module cache so switching tabs doesn't refetch it.
  */
 export function useForYouFeed(limit = 12) {
-  const cached = cache.limit === limit && Date.now() - cache.at < TTL_MS
-  const [tracks, setTracks] = useState(cached ? cache.tracks : [])
-  const [loading, setLoading] = useState(!cached)
-  const [personalized, setPersonalized] = useState(cached ? cache.personalized : false)
+  const userId = useAuthStore((s) => s.user?.id || null)
+  const fresh =
+    cache.userId === userId && cache.limit === limit && Date.now() - cache.at < TTL_MS
+  const [tracks, setTracks] = useState(fresh ? cache.tracks : [])
+  const [loading, setLoading] = useState(!fresh)
+  const [personalized, setPersonalized] = useState(fresh ? cache.personalized : false)
 
   useEffect(() => {
-    if (cache.limit === limit && Date.now() - cache.at < TTL_MS) {
+    if (cache.userId === userId && cache.limit === limit && Date.now() - cache.at < TTL_MS) {
       setTracks(cache.tracks)
       setPersonalized(cache.personalized)
       setLoading(false)
@@ -34,6 +39,7 @@ export function useForYouFeed(limit = 12) {
           tracks: next,
           personalized: Boolean(data.personalized),
           limit,
+          userId,
         }
         setTracks(next)
         setPersonalized(Boolean(data.personalized))
@@ -47,7 +53,7 @@ export function useForYouFeed(limit = 12) {
     return () => {
       alive = false
     }
-  }, [limit])
+  }, [limit, userId])
 
   return { tracks, loading, personalized }
 }

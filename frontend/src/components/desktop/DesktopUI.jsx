@@ -137,6 +137,7 @@ export function TrackListRow({
       tabIndex={0}
       onClick={() => onPlay?.(tracks, index)}
       onKeyDown={(e) => {
+        if (e.target !== e.currentTarget) return
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault()
           onPlay?.(tracks, index)

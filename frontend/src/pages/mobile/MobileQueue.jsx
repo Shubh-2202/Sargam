@@ -95,6 +95,7 @@ export default function MobileQueue() {
                       tabIndex={0}
                       onClick={() => { closeQueue(); playQueue(queue, position); openNowPlaying() }}
                       onKeyDown={(e) => {
+                        if (e.target !== e.currentTarget) return
                         if (e.key === 'Enter' || e.key === ' ') {
                           e.preventDefault()
                           closeQueue()

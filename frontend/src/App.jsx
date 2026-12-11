@@ -61,10 +61,19 @@ function useMediaSession() {
 function useKeyboardShortcuts() {
   useEffect(() => {
     const onKey = (e) => {
-      const tag = (e.target?.tagName || '').toLowerCase()
-      if (tag === 'input' || tag === 'textarea' || e.target?.isContentEditable) return
+      if (e.repeat) return
+      const el = e.target
+      const tag = (el?.tagName || '').toLowerCase()
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || el?.isContentEditable) return
+      // Never hijack Space on a focused control (button, link, switch, slider,
+      // tab) — Space must activate that control, not toggle playback. The
+      // global playback shortcut only applies when the page itself has focus.
+      const interactive = el?.closest?.(
+        'button, a, [role="button"], [role="switch"], [role="slider"], [role="tab"], [role="link"]'
+      )
       const store = usePlayerStore.getState()
       if (e.code === 'Space') {
+        if (interactive) return
         e.preventDefault()
         store.toggle()
       } else if (e.code === 'ArrowRight' && e.shiftKey) {
