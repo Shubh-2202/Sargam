@@ -4,6 +4,9 @@
  */
 const YT_QUALITY = ['maxresdefault', 'sddefault', 'hqdefault']
 
+/** YouTube Music square cover URLs (yt3.googleusercontent.com/...=wN-hN). */
+const YT_MUSIC = /^https?:\/\/yt3\.googleusercontent\.com\/[^=?#]+=w\d+-h\d+/i
+
 /** Shared cover used by Liked Songs on Home and its playlist page. */
 export const LIKED_COVER_URL = '/images/liked-cover.svg'
 
@@ -26,6 +29,12 @@ export function artworkCandidates(primary, mirrors = []) {
   if (ytMatch) {
     const base = ytMatch[1]
     for (const q of YT_QUALITY) chain.push(`${base}/${q}.jpg`)
+  } else if (YT_MUSIC.test(primary)) {
+    // YouTube Music square covers: normalize to the sharpest variant, then keep
+    // the original as a fallback if the upgrade 404s.
+    const hd = primary.replace(/=w\d+-h\d+/, '=w1200-h1200')
+    chain.push(hd)
+    if (hd !== primary) chain.push(primary)
   } else {
     chain.push(primary)
   }

@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { withCache, warmImages } from './mediaCache'
 
 /**
  * Central backend URL configuration.
@@ -34,6 +35,26 @@ api.interceptors.response.use(
   }
 )
 
+/** Prefetch covers for a freshly loaded list so first paint has them cached. */
+function warmTracks(data) {
+  try {
+    if (data && Array.isArray(data.tracks)) {
+      warmImages(data.tracks.map((track) => track && track.artwork))
+    }
+  } catch {
+    /* ignore */
+  }
+  return data
+}
+
+const TTL = {
+  search: 10 * 60 * 1000,
+  trending: 15 * 60 * 1000,
+  related: 30 * 60 * 1000,
+  curated: 30 * 60 * 1000,
+  artist: 30 * 60 * 1000,
+}
+
 export const endpoints = {
   // auth
   register: (body) => api.post('/auth/register', body),
@@ -44,15 +65,61 @@ export const endpoints = {
   reset: (body) => api.post('/auth/reset', body),
 
   // music
-  search: (q, type = 'all', provider = 'youtube', params = {}) =>
-    api.get('/music/search', { params: { q, type, provider, ...params } }),
-  trending: (params) => api.get('/music/trending', { params: { provider: 'youtube', ...params } }),
-  related: (id, params) => api.get(`/music/related/${id}`, { params }),
+  search: (q, type = 'all', provider = 'youtube', params = {}) => {
+    const key = `search:${provider}:${type}:${JSON.stringify(params)}:${String(q).trim().toLowerCase()}`
+    const load = async () => {
+      const res = await api.get('/music/search', { params: { q, type, provider, ...params } })
+      warmTracks(res.data)
+      return res
+    }
+    return withCache(key, load, { ttl: TTL.search })
+  },
+  trending: (params = {}) => {
+    const load = async () => {
+      const res = await api.get('/music/trending', {
+        params: { provider: 'youtube', ...params },
+      })
+      warmTracks(res.data)
+      return res
+    }
+    if (params.force) return load()
+    return withCache(`trending:${JSON.stringify(params)}`, load, { ttl: TTL.trending })
+  },
+  related: (id, params = {}) => {
+    const load = async () => {
+      const res = await api.get(`/music/related/${id}`, { params })
+      warmTracks(res.data)
+      return res
+    }
+    return withCache(`related:${id}:${JSON.stringify(params)}`, load, { ttl: TTL.related })
+  },
+  // Personalized and cheap; not persisted to avoid cross-user leakage.
   forYou: (params) => api.get('/music/for-you', { params }),
-  onRepeat: (params) => api.get('/music/on-repeat', { params }),
-  curated: (id, params) => api.get(`/music/curated/${id}`, { params }),
+  onRepeat: (params = {}) => {
+    const load = async () => {
+      const res = await api.get('/music/on-repeat', { params })
+      warmTracks(res.data)
+      return res
+    }
+    return withCache(`onRepeat:${JSON.stringify(params)}`, load, { ttl: TTL.curated })
+  },
+  curated: (id, params = {}) => {
+    const load = async () => {
+      const res = await api.get(`/music/curated/${id}`, { params })
+      warmTracks(res.data)
+      return res
+    }
+    return withCache(`curated:${id}:${JSON.stringify(params)}`, load, { ttl: TTL.curated })
+  },
   track: (id, provider = 'youtube') => api.get(`/music/track/${id}`, { params: { provider } }),
-  artist: (id, params = {}) => api.get(`/music/artist/${id}`, { params }),
+  artist: (id, params = {}) => {
+    const load = async () => {
+      const res = await api.get(`/music/artist/${id}`, { params })
+      warmTracks(res.data)
+      return res
+    }
+    return withCache(`artist:${id}:${JSON.stringify(params)}`, load, { ttl: TTL.artist })
+  },
   playlistMeta: (id) => api.get(`/music/playlist/${id}`),
   streamUrl: (id) => `${baseURL}/music/stream/${id}`,
   // Lyrics are looked up by title/artist (no provider exposes them per id).

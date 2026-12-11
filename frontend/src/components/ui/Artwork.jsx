@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { artworkCandidates } from '../../lib/artwork'
-import { markArtworkBroken } from '../../lib/artworkValidation'
+import { markArtworkBroken, isArtworkBroken } from '../../lib/artworkValidation'
 
 /**
  * Cover artwork with automatic quality upgrade + mirror retry.
@@ -25,7 +25,8 @@ export default function Artwork({
   const mirrorsKey = (mirrors || []).join('|')
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const sources = useMemo(
-    () => artworkCandidates(src, mirrors),
+    // Never re-attempt a URL we already know is broken; fall straight to mirrors.
+    () => artworkCandidates(src, mirrors).filter((url) => !isArtworkBroken(url)),
     [src, mirrorsKey]
   )
 

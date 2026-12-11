@@ -3,6 +3,8 @@ import { endpoints } from '../lib/api'
 import { languageOf } from '../lib/language'
 import { youtubeEngine } from '../lib/youtubeEngine'
 import { ensureEqIfEnabled, setEqElement } from '../lib/equalizer'
+import { audioCache } from '../lib/audioCache'
+import { kvGet, kvSet, clearUserCaches } from '../lib/mediaCache'
 
 const DEFAULT_VOLUME = 1
 
@@ -89,6 +91,42 @@ export const usePlayerStore = create((set, get) => ({
     set({ autoplay: Boolean(value) })
   },
 
+  /**
+   * Restore the last queue/current track from the device cache so the UI and
+   * "recently played" appear instantly on reload. Restored paused — browser
+   * autoplay policy forbids starting audio without a gesture; one tap resumes,
+   * and cached Audius audio makes it start with no buffering.
+   */
+  hydrateSession() {
+    if (get().queue.length > 0) return
+    kvGet('queue:current')
+      .then((record) => {
+        const snapshot = record && record.value
+        if (!snapshot || !Array.isArray(snapshot.queue) || snapshot.queue.length === 0) return
+        if (Date.now() - (snapshot.savedAt || 0) > 30 * 24 * 60 * 60 * 1000) return
+        if (get().queue.length > 0) return
+        const index = Math.max(0, Math.min(Number(snapshot.index) || 0, snapshot.queue.length - 1))
+        const current = snapshot.queue[index] || snapshot.current || null
+        set({
+          queue: snapshot.queue,
+          index,
+          current,
+          volume: typeof snapshot.volume === 'number' ? snapshot.volume : DEFAULT_VOLUME,
+          muted: Boolean(snapshot.muted),
+          shuffle: Boolean(snapshot.shuffle),
+          repeat: ['off', 'all', 'one'].includes(snapshot.repeat) ? snapshot.repeat : 'off',
+          isPlaying: false,
+          currentTime: 0,
+          duration: current?.duration || 0,
+          loadingTrack: false,
+          engine: current && current.provider === YT ? 'youtube' : 'audio',
+        })
+        if (audio) audio.volume = get().muted ? 0 : get().volume
+        audioCache.hydrate([current, snapshot.queue[index + 1]])
+      })
+      .catch(() => {})
+  },
+
   _load(track) {
     if (!track) return
     const isYouTube = track.provider === YT
@@ -115,7 +153,9 @@ export const usePlayerStore = create((set, get) => ({
       if (!audio) return
       // Rebuild the EQ chain on the first gesture when the user left it enabled.
       ensureEqIfEnabled()
-      audio.src = endpoints.streamUrl(track.id)
+      // Prefer a cached Blob (instant, no buffering); fall back to streaming.
+      const cachedUrl = audioCache.getUrl(track)
+      audio.src = cachedUrl || endpoints.streamUrl(track.id)
       audio.currentTime = 0
       audio.volume = get().muted ? 0 : get().volume
       const p = audio.play()
@@ -127,6 +167,11 @@ export const usePlayerStore = create((set, get) => ({
           if (epoch === currentEpoch()) set({ isPlaying: false })
         })
       }
+    }
+
+    // Warm the next Audius track so the coming transition is gapless.
+    if (epoch === currentEpoch()) {
+      audioCache.prefetchNext(get().queue, get().index, get().repeat)
     }
 
     endpoints.recent(track.id, track).catch(() => {})
@@ -516,6 +561,10 @@ export const usePlayerStore = create((set, get) => ({
       repeat: 'off',
       engine: 'audio',
     })
+
+    // 7. Drop device-cached queue/audio so the next user starts clean.
+    audioCache.revokeAll()
+    clearUserCaches().catch(() => {})
   },
 }))
 
@@ -606,3 +655,41 @@ if (typeof window !== 'undefined') {
     /* ignore */
   }
 }
+
+// --- Session persistence -----------------------------------------------------
+// Debounced so rapid queue edits (reorder, shuffle, seek-adjacent) write once.
+let queueSaveTimer = null
+function scheduleQueueSave() {
+  if (queueSaveTimer) clearTimeout(queueSaveTimer)
+  queueSaveTimer = setTimeout(() => {
+    queueSaveTimer = null
+    const state = usePlayerStore.getState()
+    if (!state.queue.length) return
+    kvSet('queue:current', {
+      queue: state.queue,
+      index: state.index,
+      current: state.current,
+      volume: state.volume,
+      muted: state.muted,
+      shuffle: state.shuffle,
+      repeat: state.repeat,
+      savedAt: Date.now(),
+    }).catch(() => {})
+  }, 700)
+}
+
+usePlayerStore.subscribe((state, prev) => {
+  if (
+    state.queue !== prev.queue ||
+    state.index !== prev.index ||
+    state.volume !== prev.volume ||
+    state.muted !== prev.muted ||
+    state.shuffle !== prev.shuffle ||
+    state.repeat !== prev.repeat
+  ) {
+    scheduleQueueSave()
+  }
+})
+
+// Restore the last session (paused) as soon as the app boots.
+usePlayerStore.getState().hydrateSession()
