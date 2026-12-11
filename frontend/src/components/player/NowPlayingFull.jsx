@@ -9,6 +9,7 @@ import { useLyrics, activeLineIndex } from '../../lib/useLyrics'
 import Artwork from '../ui/Artwork'
 import Spinner from '../ui/Spinner'
 import AddToPlaylist from './AddToPlaylist'
+import AddToQueue from './AddToQueue'
 import './nowPlaying.css'
 
 /**
@@ -48,6 +49,7 @@ export default function NowPlayingFull() {
   const cycleRepeat = usePlayerStore((s) => s.cycleRepeat)
   const setAutoplay = usePlayerStore((s) => s.setAutoplay)
   const clearQueue = usePlayerStore((s) => s.clearQueue)
+  const removeFromQueue = usePlayerStore((s) => s.removeFromQueue)
 
   const likedSongs = useLibraryStore((s) => s.likedSongs)
   const toggleLike = useLibraryStore((s) => s.toggleLike)
@@ -449,6 +451,7 @@ export default function NowPlayingFull() {
                         tabIndex={0}
                         onClick={() => playQueue(queue, index + 1 + i)}
                         onKeyDown={(e) => {
+                          if (e.target !== e.currentTarget) return
                           if (e.key === 'Enter' || e.key === ' ') {
                             e.preventDefault()
                             playQueue(queue, index + 1 + i)
@@ -485,6 +488,18 @@ export default function NowPlayingFull() {
                           <span className="sgn-queue__time">
                             {track.duration ? secondsToTime(track.duration) : '--:--'}
                           </span>
+                          <button
+                            type="button"
+                            className="sgn-queue__remove"
+                            aria-label={`Remove ${track.title} from queue`}
+                            title="Remove from queue"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              removeFromQueue(index + 1 + i)
+                            }}
+                          >
+                            <span className="material-symbols-outlined" aria-hidden="true">close</span>
+                          </button>
                         </span>
                       </div>
                     ))}
@@ -497,8 +512,7 @@ export default function NowPlayingFull() {
               <span className="sgn-queue__count">
                 {upNext.length} {upNext.length === 1 ? 'track' : 'tracks'} queued • {queuedLabel}
               </span>
-              <AddToPlaylist
-                track={current}
+              <AddToQueue
                 buttonClassName="sgn-queue__add"
                 showLabel
                 label="Add songs"

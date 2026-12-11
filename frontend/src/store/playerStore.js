@@ -227,6 +227,21 @@ export const usePlayerStore = create((set, get) => ({
     get().autoplaySimilar(false)
   },
 
+  /** Append one or more tracks to the queue without interrupting playback. */
+  addToQueue(input) {
+    const tracks = Array.isArray(input) ? input.filter(Boolean) : input ? [input] : []
+    if (!tracks.length) return
+    const { queue, current } = get()
+    if (!current) {
+      get().playQueue(tracks, 0)
+      return
+    }
+    const seen = new Set(queue.map((t) => t.id))
+    const additions = tracks.filter((t) => t && !seen.has(t.id))
+    if (!additions.length) return
+    set({ queue: [...queue, ...additions] })
+  },
+
   toggle() {
     const { current, engine, isPlaying } = get()
     if (!current) return

@@ -954,6 +954,29 @@
   font-variant-numeric: tabular-nums;
 }
 
+.sgn-queue__remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #a7a7a7;
+  cursor: pointer;
+  transition: background-color 150ms ease-out, color 150ms ease-out;
+}
+
+.sgn-queue__remove .material-symbols-outlined {
+  font-size: 18px;
+}
+
+.sgn-queue__remove:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
 .sgn-queue__empty {
   margin: 0;
   padding: 4px 0;

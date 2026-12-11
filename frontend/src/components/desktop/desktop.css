@@ -1789,6 +1789,30 @@
   flex-shrink: 0;
 }
 
+.sgd-np__queue-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--d-muted);
+  cursor: pointer;
+  transition: background-color 150ms ease-out, color 150ms ease-out;
+}
+
+.sgd-np__queue-remove .material-symbols-outlined {
+  font-size: 17px;
+}
+
+.sgd-np__queue-remove:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
 /* Right-panel contextual blocks (Lyrics, Next in queue) never flex-clip. */
 .sgd-np__block {
   flex-shrink: 0;

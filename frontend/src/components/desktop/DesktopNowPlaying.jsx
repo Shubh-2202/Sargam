@@ -7,6 +7,7 @@ import { secondsToTime } from '../../lib/format'
 import { artistHref } from '../../lib/artist'
 import { useLyrics, activeLineIndex } from '../../lib/useLyrics'
 import Artwork from '../ui/Artwork'
+import AddToQueue from '../player/AddToQueue'
 import './desktop.css'
 
 /** Seekable progress bar for the right panel. */
@@ -194,6 +195,7 @@ export default function DesktopNowPlaying() {
   const queue = usePlayerStore((s) => s.queue)
   const index = usePlayerStore((s) => s.index)
   const playQueue = usePlayerStore((s) => s.playQueue)
+  const removeFromQueue = usePlayerStore((s) => s.removeFromQueue)
   const currentTime = usePlayerStore((s) => s.currentTime)
   const duration = usePlayerStore((s) => s.duration)
   const seek = usePlayerStore((s) => s.seek)
@@ -361,6 +363,18 @@ export default function DesktopNowPlaying() {
                       {track.duration ? (
                         <span className="sgd-np__queue-time">{secondsToTime(track.duration)}</span>
                       ) : null}
+                      <button
+                        type="button"
+                        className="sgd-np__queue-remove"
+                        aria-label={`Remove ${track.title} from queue`}
+                        title="Remove from queue"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          removeFromQueue(index + 1 + i)
+                        }}
+                      >
+                        <span className="material-symbols-outlined" aria-hidden="true">close</span>
+                      </button>
                     </div>
                   ))}
                 </div>
@@ -383,7 +397,8 @@ export default function DesktopNowPlaying() {
 
       {/* C. Pinned footer — stops above the bottom player */}
       {current && (
-        <div className="sgd-right__footer">
+        <div className="sgd-right__footer" style={{ display: 'flex', gap: 8 }}>
+          <AddToQueue buttonClassName="sgd-btn sgd-btn--secondary" showLabel label="Add songs" panelAlign="right" />
           <button
             type="button"
             className="sgd-btn sgd-btn--secondary"
