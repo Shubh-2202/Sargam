@@ -50,7 +50,13 @@ export function artworkCandidates(primary, mirrors = [], size = DEFAULT_SIZE) {
   const chain = []
   if (ytMatch) {
     const base = ytMatch[1]
-    for (const q of YT_QUALITY) chain.push(`${base}/${q}.jpg`)
+    // 16:9 video thumbnails have fixed sizes. Small cards should use the lighter
+    // hq/mq variants instead of the heavy maxres (maxres is ~10× the bytes).
+    const ladder =
+      Number(size) >= 700
+        ? ['maxresdefault', 'sddefault', 'hqdefault']
+        : ['hqdefault', 'mqdefault', 'default']
+    for (const q of ladder) chain.push(`${base}/${q}.jpg`)
   } else {
     const sized = sizedCover(primary, size)
     chain.push(sized)

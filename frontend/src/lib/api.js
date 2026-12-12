@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { withCache, warmImages } from './mediaCache'
+import { bestArtwork } from './artwork'
 
 /**
  * Central backend URL configuration.
@@ -39,7 +40,9 @@ api.interceptors.response.use(
 function warmTracks(data) {
   try {
     if (data && Array.isArray(data.tracks)) {
-      warmImages(data.tracks.map((track) => track && track.artwork))
+      // Warm the SAME (right-sized) URLs the cards will request, so they hit the
+      // browser cache instantly instead of downloading full-res art twice.
+      warmImages(data.tracks.map((track) => track && bestArtwork(track.artwork, track.mirrors, 544)))
     }
   } catch {
     /* ignore */
