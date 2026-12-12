@@ -156,6 +156,8 @@ export const endpoints = {
   },
   playlistMeta: (id) => api.get(`/music/playlist/${id}`),
   streamUrl: (id) => `${baseURL}/music/stream/${id}`,
+  // Audio fallback for YouTube videos that can't be embedded (error 150).
+  youtubeAudio: (id) => `${baseURL}/music/audio/${id}`,
   // Lyrics are looked up by title/artist (no provider exposes them per id).
   lyrics: (title, artist, duration) =>
     api.get('/music/lyrics', { params: { title, artist, duration } }),

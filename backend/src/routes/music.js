@@ -12,6 +12,7 @@ import {
   getArtist,
   getPlaylist,
   stream,
+  youtubeAudioStream,
   cacheTrack,
   lyrics,
 } from '../controllers/musicController.js'
@@ -30,6 +31,7 @@ router.post('/track/:id/cache', cacheTrack)
 router.get('/artist/:id', getArtist)
 router.get('/playlist/:id', getPlaylist)
 router.get('/stream/:id', stream)
+router.get('/audio/:id', youtubeAudioStream)
 router.get('/lyrics', lyrics)
 
 export default router

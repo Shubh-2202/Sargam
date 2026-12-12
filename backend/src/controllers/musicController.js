@@ -1,3 +1,4 @@
+import { spawn } from 'node:child_process'
 import { audius } from '../services/audius.js'
 import { youtube } from '../services/youtube.js'
 import { ytmusic } from '../services/ytmusic.js'
@@ -5,6 +6,7 @@ import { attachAlbumArt } from '../services/itunesArtwork.js'
 import { refineSearchTracks } from '../services/searchResults.js'
 import { findLyrics } from '../services/lyrics.js'
 import { getCurated, getOnRepeat, isCuratedCollection } from '../services/curated.js'
+import { youtubeDlPath, isYoutubeId } from '../services/youtubeAudio.js'
 import { Library } from '../models/Library.js'
 import { upsertTrack } from '../services/trackCache.js'
 import { ApiError } from '../utils/ApiError.js'
@@ -385,6 +387,55 @@ export const lyrics = asyncHandler(async (req, res) => {
     return res.json({ lyrics: null, found: false })
   }
   res.json({ lyrics: result, found: true })
+})
+
+/**
+ * Audio fallback for YouTube videos the IFrame player can't embed (error 150).
+ * Resolves a direct audio stream URL via yt-dlp and redirects the client to it.
+ * Works best when the API runs on the same machine as the client (desktop app),
+ * because googlevideo URLs are matched to the resolving client.
+ */
+export const youtubeAudioStream = asyncHandler(async (req, res) => {
+  const id = String(req.params.id || '').trim()
+  if (!isYoutubeId(id)) throw ApiError.badRequest('Invalid video id')
+
+  res.set('Content-Type', 'audio/mp4')
+  res.set('Cache-Control', 'no-store')
+
+  const child = spawn(youtubeDlPath, [
+    '-f',
+    'bestaudio[ext=m4a]/bestaudio',
+    '-o',
+    '-',
+    '--no-warnings',
+    '--no-playlist',
+    '--no-progress',
+    `https://www.youtube.com/watch?v=${id}`,
+  ])
+
+  child.stdout.pipe(res)
+  child.on('error', () => {
+    try {
+      res.end()
+    } catch {
+      /* ignore */
+    }
+  })
+  child.on('close', () => {
+    try {
+      res.end()
+    } catch {
+      /* ignore */
+    }
+  })
+  // Stop yt-dlp if the client disconnects (seek/close).
+  req.on('close', () => {
+    try {
+      child.kill()
+    } catch {
+      /* ignore */
+    }
+  })
 })
 
 /**

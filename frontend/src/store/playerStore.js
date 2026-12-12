@@ -25,6 +25,9 @@ const failedVideoIds = new Set()
 // Alternate-upload retry bookkeeping (same song, a different, playable video).
 const altTries = new Map()
 let altBusy = false
+// Audio-fallback bookkeeping for non-embeddable YouTube videos (error 150).
+const audioFallbackTried = new Set()
+const audioFallbackFailed = new Set()
 function normTitle(s) {
   return String(s || '')
     .toLowerCase()
@@ -143,6 +146,8 @@ export const usePlayerStore = create((set, get) => ({
 
   _load(track) {
     if (!track) return
+    // A fresh explicit load may retry the audio fallback for this track.
+    audioFallbackTried.delete(track.id)
     const isYouTube = track.provider === YT
     const engineKind = isYouTube ? 'youtube' : 'audio'
     const epoch = currentEpoch()
@@ -254,6 +259,34 @@ export const usePlayerStore = create((set, get) => ({
     const additions = tracks.filter((t) => t && !seen.has(t.id))
     if (!additions.length) return
     set({ queue: [...queue, ...additions] })
+  },
+
+  /** Play a YouTube track through the backend audio stream (non-embeddable). */
+  playAudioFallback(track) {
+    if (!track || !audio) return
+    const epoch = currentEpoch()
+    youtubeEngine.pause()
+    set({
+      current: track,
+      engine: 'audio',
+      currentTime: 0,
+      duration: track.duration || 0,
+      loadingTrack: true,
+    })
+    ensureEqIfEnabled()
+    audio.src = endpoints.youtubeAudio(track.id)
+    audio.currentTime = 0
+    audio.volume = get().muted ? 0 : get().volume
+    const p = audio.play()
+    if (p) {
+      p.then(() => {
+        if (epoch !== currentEpoch()) audio.pause()
+      }).catch(() => {
+        if (epoch === currentEpoch()) set({ isPlaying: false, loadingTrack: false })
+      })
+    }
+    updateMediaSession(track)
+    endpoints.recent(track.id, track).catch(() => {})
   },
 
   toggle() {
@@ -626,6 +659,12 @@ if (audio) {
   audio.addEventListener('error', () => {
     if (usePlayerStore.getState().engine !== 'audio') return
     usePlayerStore.setState({ isPlaying: false, loadingTrack: false })
+    // A failed audio fallback (non-embeddable YouTube video) → move on once.
+    const cur = usePlayerStore.getState().current
+    if (cur && cur.provider === 'youtube' && !audioFallbackFailed.has(cur.id)) {
+      audioFallbackFailed.add(cur.id)
+      usePlayerStore.getState().next(true)
+    }
   })
   audio.addEventListener('volumechange', () => {
     if (usePlayerStore.getState().engine !== 'audio') return
@@ -679,6 +718,14 @@ youtubeEngine.setHandlers({
     if (s.engine !== 'youtube' || !s.current) return
     const failed = { id: s.current.id, title: s.current.title, artist: s.current.artist }
     usePlayerStore.setState({ isPlaying: false, loadingTrack: false })
+
+    // Embedding disabled (YouTube error 150) / unplayable in the iframe: play
+    // the same track's audio through the backend instead of changing the song.
+    if (!audioFallbackTried.has(failed.id)) {
+      audioFallbackTried.add(failed.id)
+      usePlayerStore.getState().playAudioFallback(s.current)
+      return
+    }
 
     // Already failed once → advance rather than loop on it.
     if (failedVideoIds.has(failed.id)) {

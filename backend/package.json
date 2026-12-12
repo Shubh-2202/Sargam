@@ -12,7 +12,8 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "seed": "node src/seed/seed.js",
-    "migrate:atlas": "node scripts/migrate-to-atlas.js"
+    "migrate:atlas": "node scripts/migrate-to-atlas.js",
+    "postinstall": "node node_modules/yt-dlp-exec/scripts/postinstall.js"
   },
   "dependencies": {
     "axios": "^1.7.9",
@@ -26,6 +27,7 @@
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^8.9.5",
     "morgan": "^1.10.0",
+    "yt-dlp-exec": "^1.0.2",
     "ytmusic-api": "^6.0.0",
     "zod": "^3.24.1"
   },
