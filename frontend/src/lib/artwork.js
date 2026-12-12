@@ -10,33 +10,51 @@ const YT_MUSIC = /^https?:\/\/yt3\.googleusercontent\.com\/[^=?#]+=w\d+-h\d+/i
 /** Shared cover used by Liked Songs on Home and its playlist page. */
 export const LIKED_COVER_URL = '/images/liked-cover.svg'
 
+// Cards are small; requesting 1000–1200px art made covers load very late. This
+// is the default; the full-screen player asks for a larger size explicitly.
+const DEFAULT_SIZE = 544
+
+/**
+ * Downscale known square-cover CDNs to `size`. Unknown hosts are unchanged.
+ * Google/Apple/Deezer/Saavn all serve any size by rewriting the URL.
+ */
+function sizedCover(url, size) {
+  const s = Math.max(96, Math.min(1600, Number(size) || DEFAULT_SIZE))
+  let out = String(url || '')
+  out = out.replace(/(yt3\.googleusercontent\.com\/[^=?#]+)=w\d+-h\d+/i, `$1=w${s}-h${s}`)
+  out = out.replace(/(mzstatic\.com\/[^?#]*\/)\d+x\d+bb\.(jpg|jpeg|png)/i, `$1${s}x${s}bb.$2`)
+  out = out.replace(/(dzcdn\.net\/[^?#]*\/)\d+x\d+(-)/i, `$1${s}x${s}$2`)
+  out = out.replace(
+    /(saavncdn\.com\/[^?#]*)-(\d+)x(\d+)\.(jpg|jpeg|png)/i,
+    (_m, p, _a, _b, e) => `${p}-${Math.min(s, 500)}x${Math.min(s, 500)}.${e}`
+  )
+  return out
+}
+
 /**
  * Expand an artwork URL into an ordered list of candidate URLs, best quality
  * first, so components can retry downward on 404.
  *
  * - YouTube thumbnails (i.ytimg.com/vi/<id>/<size>.jpg) are upgraded to
  *   maxres → sd → hq regardless of which size was originally stored.
- * - Everything else is returned as-is (optionally followed by mirrors).
+ * - Square cover CDNs are rewritten to the requested `size` for fast loading.
+ * - Other URLs are returned as-is (optionally followed by mirrors).
  */
-export function artworkCandidates(primary, mirrors = []) {
+export function artworkCandidates(primary, mirrors = [], size = DEFAULT_SIZE) {
   if (!primary) return (mirrors || []).filter(Boolean)
 
   const ytMatch = primary.match(
-    /^(https?:\/\/i\.ytimg\.com\/vi\/[^/]+)\/(?:maxresdefault|sddefault|hqdefault|mqdefault|default)\.jpg$/
+    /^(https?:\/\/i\.ytimg\.com\/vi\/[^/]+)\/(?:maxresdefault|sddefault|hqdefault|mqdefault|default)\.jpg$/i
   )
 
   const chain = []
   if (ytMatch) {
     const base = ytMatch[1]
     for (const q of YT_QUALITY) chain.push(`${base}/${q}.jpg`)
-  } else if (YT_MUSIC.test(primary)) {
-    // YouTube Music square covers: normalize to the sharpest variant, then keep
-    // the original as a fallback if the upgrade 404s.
-    const hd = primary.replace(/=w\d+-h\d+/, '=w1200-h1200')
-    chain.push(hd)
-    if (hd !== primary) chain.push(primary)
   } else {
-    chain.push(primary)
+    const sized = sizedCover(primary, size)
+    chain.push(sized)
+    if (sized !== primary) chain.push(primary)
   }
 
   for (const m of mirrors || []) {
@@ -46,6 +64,6 @@ export function artworkCandidates(primary, mirrors = []) {
 }
 
 /** The single best URL (no retry handling). */
-export function bestArtwork(primary, mirrors = []) {
-  return artworkCandidates(primary, mirrors)[0] || ''
+export function bestArtwork(primary, mirrors = [], size = DEFAULT_SIZE) {
+  return artworkCandidates(primary, mirrors, size)[0] || ''
 }

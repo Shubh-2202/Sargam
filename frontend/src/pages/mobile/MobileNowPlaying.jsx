@@ -142,6 +142,8 @@ export default function MobileNowPlaying() {
               alt={current.title}
               className="w-full h-full"
               rounded="rounded-none"
+              size={1200}
+              priority
             />
           </button>
 

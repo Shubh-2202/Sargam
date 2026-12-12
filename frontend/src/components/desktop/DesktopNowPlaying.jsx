@@ -270,6 +270,8 @@ export default function DesktopNowPlaying() {
                 alt={current.title}
                 className="w-full h-full"
                 rounded="rounded-none"
+                size={1000}
+                priority
               />
             </button>
 

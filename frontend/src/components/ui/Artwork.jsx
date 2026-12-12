@@ -19,6 +19,8 @@ export default function Artwork({
   icon = 'music_note',
   loading = 'lazy',
   decoding = 'async',
+  size = 544,
+  priority = false,
   onFail,
   onLoad,
 }) {
@@ -26,8 +28,8 @@ export default function Artwork({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const sources = useMemo(
     // Never re-attempt a URL we already know is broken; fall straight to mirrors.
-    () => artworkCandidates(src, mirrors).filter((url) => !isArtworkBroken(url)),
-    [src, mirrorsKey]
+    () => artworkCandidates(src, mirrors, size).filter((url) => !isArtworkBroken(url)),
+    [src, mirrorsKey, size]
   )
 
   const [index, setIndex] = useState(0)
@@ -62,7 +64,7 @@ export default function Artwork({
     <img
       src={sources[index]}
       alt={alt}
-      loading={loading}
+      loading={priority ? 'eager' : loading}
       decoding={decoding}
       className={`${rounded} ${className} object-cover`}
       onLoad={(e) => {

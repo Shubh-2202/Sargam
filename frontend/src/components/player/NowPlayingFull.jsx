@@ -223,6 +223,8 @@ export default function NowPlayingFull() {
                     className="w-full h-full"
                     rounded="rounded-none"
                     icon="music_note"
+                    size={1200}
+                    priority
                   />
                 </div>
 
