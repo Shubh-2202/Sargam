@@ -57,9 +57,11 @@ function createPlayer() {
   const container = document.createElement('div')
   container.id = 'sargam-yt-player'
   // Hidden but not display:none (some browsers won't play in display:none).
+  // A real-size, offscreen player is treated as visible media by Chromium and
+  // buffers far faster than a 1×1 one.
   container.style.position = 'fixed'
-  container.style.width = '1px'
-  container.style.height = '1px'
+  container.style.width = '200px'
+  container.style.height = '200px'
   container.style.left = '-9999px'
   container.style.top = '-9999px'
   container.style.opacity = '0'
@@ -71,8 +73,8 @@ function createPlayer() {
   container.appendChild(inner)
 
   player = new window.YT.Player('sargam-yt-target', {
-    height: '1',
-    width: '1',
+    height: '200',
+    width: '200',
     playerVars: {
       autoplay: 1,
       controls: 0,
@@ -80,6 +82,9 @@ function createPlayer() {
       modestbranding: 1,
       rel: 0,
       playsinline: 1,
+      iv_load_policy: 3,
+      fs: 0,
+      cc_load_policy: 0,
       origin: window.location.origin,
     },
     events: {

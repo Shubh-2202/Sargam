@@ -10,6 +10,11 @@ const APP_ORIGIN = APP_URL
 
 // Let audio start reliably inside the desktop shell (no autoplay block).
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required')
+// Don't throttle the renderer / media when the window isn't focused or is
+// occluded — this was making playback slow to start or stalling.
+app.commandLine.appendSwitch('disable-renderer-backgrounding')
+app.commandLine.appendSwitch('disable-background-timer-throttling')
+app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion')
 
 // Instant splash shown while the local backend boots, so the window never
 // appears late/blank on launch.
