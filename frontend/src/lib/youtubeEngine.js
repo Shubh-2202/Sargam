@@ -185,6 +185,15 @@ export const youtubeEngine = {
     else player.unMute?.()
   },
 
+  /** Current loaded video id (or null) — used to ignore stale player events. */
+  videoId() {
+    try {
+      return player?.getVideoData?.()?.video_id || null
+    } catch {
+      return null
+    }
+  },
+
   isReady() {
     return Boolean(player && apiReady)
   },

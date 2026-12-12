@@ -8,6 +8,20 @@ const PORT = Number(process.env.SARGAM_PORT) || 17421
 const APP_URL = `http://127.0.0.1:${PORT}`
 const APP_ORIGIN = APP_URL
 
+// Instant splash shown while the local backend boots, so the window never
+// appears late/blank on launch.
+const SPLASH_URL =
+  'data:text/html;charset=utf-8,' +
+  encodeURIComponent(`<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{height:100%;margin:0;background:#090909;color:#fff;font-family:system-ui,'Segoe UI',Arial,sans-serif}
+.box{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px}
+.mark{width:96px;height:96px;background:#E50914;border-radius:16px;display:flex;align-items:center;justify-content:center}
+.mark span{font-family:Arial,sans-serif;font-weight:800;font-size:58px;line-height:1;color:#fff}
+.label{font-size:13px;letter-spacing:.22em;text-transform:uppercase;color:#8f8f8f}
+.dot{width:22px;height:22px;border-radius:50%;border:2px solid #333;border-top-color:#E50914;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style></head><body><div class="box"><div class="mark"><span>S</span></div><div class="label">Sargam</div><div class="dot"></div></div></body></html>`)
+
 const DEV = !app.isPackaged
 
 // Resolve the bundled backend + built frontend for both dev and packaged runs.
@@ -136,17 +150,20 @@ function createWindow() {
     }
   })
 
-  mainWindow.loadURL(APP_URL)
+  mainWindow.loadURL(SPLASH_URL)
   mainWindow.on('closed', () => {
     mainWindow = null
   })
 }
 
 async function boot() {
+  // Paint the window immediately with the splash, then swap in the app once the
+  // local backend is ready — avoids a long blank wait on startup.
+  createWindow()
   serverProc = startBackend()
   const ok = await waitForServer(APP_URL)
   if (!ok) console.error('[desktop] API did not become ready in time')
-  createWindow()
+  if (mainWindow) mainWindow.loadURL(APP_URL)
 }
 
 const gotLock = app.requestSingleInstanceLock()

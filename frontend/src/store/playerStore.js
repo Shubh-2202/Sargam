@@ -641,7 +641,12 @@ youtubeEngine.setHandlers({
     } else if (state === YT.PAUSED) {
       usePlayerStore.setState({ isPlaying: false })
     } else if (state === YT.ENDED) {
-      usePlayerStore.getState().handleEnded()
+      // Ignore a stale ENDED from a video we already navigated away from, so a
+      // late event can't change the song the user is currently on.
+      const playingId = youtubeEngine.videoId?.()
+      if (!playingId || playingId === s.current.id) {
+        usePlayerStore.getState().handleEnded()
+      }
     } else if (state === YT.BUFFERING) {
       usePlayerStore.setState({ loadingTrack: true })
     }
@@ -657,8 +662,9 @@ youtubeEngine.setHandlers({
   onError: () => {
     const s = usePlayerStore.getState()
     if (s.engine !== 'youtube' || !s.current) return
+    // Stop rather than auto-advance: transient YouTube embedding/rights errors
+    // were skipping to the next song on their own mid-playback.
     usePlayerStore.setState({ isPlaying: false, loadingTrack: false })
-    usePlayerStore.getState().next(true)
   },
 })
 
