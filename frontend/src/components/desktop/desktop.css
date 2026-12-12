@@ -1268,6 +1268,17 @@
   overflow: hidden;
 }
 
+/* Never let card text spill outside the card. */
+.sgd-card {
+  overflow: hidden;
+}
+
+.sgd-card__title,
+.sgd-card__sub {
+  max-width: 100%;
+  min-width: 0;
+}
+
 /* --------------------------------------------------------- quick tiles */
 
 .sgd-quick {

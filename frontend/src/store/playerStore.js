@@ -22,6 +22,16 @@ const YT = 'youtube'
 // Videos that genuinely failed (unavailable / embedding disabled). We skip each
 // one at most once so music keeps playing without looping or skipping endlessly.
 const failedVideoIds = new Set()
+// Alternate-upload retry bookkeeping (same song, a different, playable video).
+const altTries = new Map()
+let altBusy = false
+function normTitle(s) {
+  return String(s || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9 ]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
 
 /**
  * Bumped on every teardown. Async playback callbacks capture the value at
@@ -667,15 +677,53 @@ youtubeEngine.setHandlers({
   onError: () => {
     const s = usePlayerStore.getState()
     if (s.engine !== 'youtube' || !s.current) return
+    const failed = { id: s.current.id, title: s.current.title, artist: s.current.artist }
     usePlayerStore.setState({ isPlaying: false, loadingTrack: false })
-    // A video that fails to play should not leave the app silent: skip it once
-    // to the next track. The per-id guard means one broken video can't trigger
-    // endless automatic skipping, so normal playback is unaffected.
-    const id = s.current.id
-    if (!failedVideoIds.has(id)) {
-      failedVideoIds.add(id)
+
+    // Already failed once → advance rather than loop on it.
+    if (failedVideoIds.has(failed.id)) {
       usePlayerStore.getState().next(true)
+      return
     }
+    failedVideoIds.add(failed.id)
+
+    // Some uploads disable embedding (error 150) — that exact video can never
+    // play in an iframe. Find the SAME song from another, embeddable upload and
+    // play that instead, so the track the user picked still plays.
+    const key = normTitle(failed.title).slice(0, 40)
+    const tries = altTries.get(key) || 0
+    if (altBusy || tries >= 2) {
+      usePlayerStore.getState().next(true)
+      return
+    }
+    altTries.set(key, tries + 1)
+    altBusy = true
+    const query = `${failed.title} ${failed.artist || ''}`.trim()
+    endpoints
+      .search(query, 'tracks', 'youtube', { limit: 10 })
+      .then(({ data }) => {
+        const cur = usePlayerStore.getState()
+        if (!cur.current || cur.current.id !== failed.id) return
+        const want = normTitle(failed.title)
+        const alt = (data.tracks || []).find(
+          (t) =>
+            t &&
+            t.id &&
+            !failedVideoIds.has(t.id) &&
+            normTitle(t.title).slice(0, 18) === want.slice(0, 18)
+        )
+        if (alt) {
+          const queue = cur.queue.map((t) => (t.id === failed.id ? alt : t))
+          usePlayerStore.setState({ queue })
+          usePlayerStore.getState()._load(alt)
+        } else {
+          usePlayerStore.getState().next(true)
+        }
+      })
+      .catch(() => usePlayerStore.getState().next(true))
+      .finally(() => {
+        altBusy = false
+      })
   },
 })
 
