@@ -19,6 +19,10 @@ if (audio) {
 
 const YT = 'youtube'
 
+// Videos that genuinely failed (unavailable / embedding disabled). We skip each
+// one at most once so music keeps playing without looping or skipping endlessly.
+const failedVideoIds = new Set()
+
 /**
  * Bumped on every teardown. Async playback callbacks capture the value at
  * call time and bail out if it has changed, so a pending play() promise or a
@@ -637,6 +641,7 @@ youtubeEngine.setHandlers({
     const YT = window.YT?.PlayerState
     if (!YT) return
     if (state === YT.PLAYING) {
+      failedVideoIds.delete(s.current?.id)
       usePlayerStore.setState({ isPlaying: true, loadingTrack: false })
     } else if (state === YT.PAUSED) {
       usePlayerStore.setState({ isPlaying: false })
@@ -662,9 +667,15 @@ youtubeEngine.setHandlers({
   onError: () => {
     const s = usePlayerStore.getState()
     if (s.engine !== 'youtube' || !s.current) return
-    // Stop rather than auto-advance: transient YouTube embedding/rights errors
-    // were skipping to the next song on their own mid-playback.
     usePlayerStore.setState({ isPlaying: false, loadingTrack: false })
+    // A video that fails to play should not leave the app silent: skip it once
+    // to the next track. The per-id guard means one broken video can't trigger
+    // endless automatic skipping, so normal playback is unaffected.
+    const id = s.current.id
+    if (!failedVideoIds.has(id)) {
+      failedVideoIds.add(id)
+      usePlayerStore.getState().next(true)
+    }
   },
 })
 

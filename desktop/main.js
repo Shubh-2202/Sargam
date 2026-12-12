@@ -8,6 +8,9 @@ const PORT = Number(process.env.SARGAM_PORT) || 17421
 const APP_URL = `http://127.0.0.1:${PORT}`
 const APP_ORIGIN = APP_URL
 
+// Let audio start reliably inside the desktop shell (no autoplay block).
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required')
+
 // Instant splash shown while the local backend boots, so the window never
 // appears late/blank on launch.
 const SPLASH_URL =
@@ -120,6 +123,7 @@ function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      backgroundThrottling: false,
       partition: 'persist:sargam',
     },
   })
